@@ -140,6 +140,15 @@ def register(lane, mode, run_id, folder, okay):
         quote_age = None
         if stamp:
             quote_age = (checked - datetime.fromisoformat(stamp.replace("Z", "+00:00"))).total_seconds()
+        # Keep the legacy quote metric for comparison; never treat a bar as a broker quote.
+        bar = row.get("completed_minute_bar")
+        reference = row.get("provider_reference")
+        bar_close_age = None
+        reference_age = None
+        if isinstance(bar, dict) and type(bar.get("ts")) is int:
+            bar_close_age = checked.timestamp() - (bar["ts"] + 60)
+        if isinstance(reference, dict) and type(reference.get("ts")) is int:
+            reference_age = checked.timestamp() - reference["ts"]
         prior = registry.get(mode + "|" + symbol, {})
         financial = row.get("financial_entry") or {
             "status": "DATA_BLOCKED", "reason": "NO_INDEPENDENT_BROKER_EVIDENCE",
@@ -149,6 +158,12 @@ def register(lane, mode, run_id, folder, okay):
             "report_generated_utc": generated, "quote_utc": stamp, "quote_age_seconds": quote_age,
             "quote_live_at_audit": quote_age is not None and 0 <= quote_age <= 120,
             "provider_freshness_at_scanner": row.get("provider_freshness_pass"),
+            "structure_bar_close_age_seconds": bar_close_age,
+            "structure_bar_close_fresh_at_audit": bar_close_age is not None and 0 <= bar_close_age <= 120,
+            "reference_quote_age_seconds": reference_age,
+            "reference_quote_fresh_at_audit": reference_age is not None and 0 <= reference_age <= 120,
+            "reference_quote": reference,
+
             "phase": row.get("recovery_phase") or row.get("status"),
             "financial": financial, "execution_blocks": row.get("execution_blocks", []),
             "first_seen_utc": prior.get("first_seen_utc", checked.isoformat()),
