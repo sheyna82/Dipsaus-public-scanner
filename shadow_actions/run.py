@@ -181,6 +181,10 @@ def register(lane, mode, run_id, folder, okay):
     write(state_path, registry)
     summary = {"lane": lane, "mode": mode, "report_fresh": fresh_report and okay,
                "rows": len(records), "live_quotes_at_audit": sum(r["quote_live_at_audit"] for r in records),
+               "structure_bar_close_available": sum(r["structure_bar_close_age_seconds"] is not None for r in records),
+               "structure_bar_close_fresh": sum(r["structure_bar_close_fresh_at_audit"] for r in records),
+               "reference_quote_available": sum(r["reference_quote_age_seconds"] is not None for r in records),
+               "reference_quote_fresh": sum(r["reference_quote_fresh_at_audit"] for r in records),
                "followed_up": sum(r["observation_count"] > 1 for r in records),
                "phases": dict(Counter(r["phase"] for r in records)),
                "financial_reasons": dict(Counter(r["financial"].get("reason", r["financial"].get("status")) for r in records))}
