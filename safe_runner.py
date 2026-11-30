@@ -176,6 +176,7 @@ def run_us_recovery(store, state):
     queued = list(dict.fromkeys(batch for batch in state.get('us_retry_batches', [])
                                 if type(batch) is int and 0 <= batch < 21))
     due = queued[:3]
+    retry_symbols = dict(state.get('us_retry_symbols') or {})
     attempts, completed, incomplete = Counter(), {}, set()
     completed_reports = []
     previous = state.get('us_routes') or {}
@@ -219,7 +220,9 @@ def run_us_recovery(store, state):
             batch_output.unlink(missing_ok=True)
             report = {}
             try:
-                run('us_recovery_pilot.py', timeout=140, US_BATCH=batch)
+                subset = retry_symbols.get(str(batch))
+                options = {'US_RETRY_SYMBOLS': json.dumps(subset)} if subset else {}
+                run('us_recovery_pilot.py', timeout=140, US_BATCH=batch, **options)
                 report = read_report(batch_output)
             except (RuntimeError, subprocess.TimeoutExpired, ValueError, OSError):
                 # A producer can finish enough symbols to report before an
@@ -234,14 +237,21 @@ def run_us_recovery(store, state):
                 'requested_symbols' in report and report.get('actual_symbols_screened') != report['requested_symbols'])
             if partial:
                 incomplete.add(batch)
-                if attempts[batch] == 1:
-                    immediate_retry = batch
+                requested = report.get('sample_symbols')
+                screened = report.get('completed_symbols')
+                if valid and isinstance(requested, list) and isinstance(screened, list) and all(isinstance(x, str) for x in requested + screened) and set(screened).issubset(requested):
+                    missing = sorted(set(requested) - set(screened))
+                    if missing:
+                        retry_symbols[str(batch)] = missing
+                # Retry in a later sweep; reserve this sweep for new coverage.
             else:
                 incomplete.discard(batch)
+                retry_symbols.pop(str(batch), None)
         publish()
     # Rotate failed retries to the tail so a permanently broken batch cannot
     # starve other outstanding batches. Keep retries separate from new coverage.
     state['us_retry_batches'] = [batch for batch in queued if batch not in attempts] + sorted(incomplete)
+    state['us_retry_symbols'] = retry_symbols
     state['latest_us_reports'] = completed
     successful = [batch for batch in attempts if batch not in incomplete]
     state['us_last_completed_batches'] = successful
