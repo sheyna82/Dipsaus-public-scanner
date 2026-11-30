@@ -209,7 +209,11 @@ def main():
             opened = session()
             active = opened["us"] if market in ("us", "prealert") else opened["eu"]
             if not active:
-                break
+                remaining = window - (time.monotonic() - started)
+                if remaining <= 0 or DEADLINE - time.monotonic() < 120:
+                    break
+                time.sleep(min(60, remaining))
+                continue
             if iterations and time.monotonic() - started >= window:
                 break
             if market == "us" and DEADLINE - time.monotonic() < 1500:
@@ -263,7 +267,8 @@ def main():
         return {"mode": market, "rounds": iterations, "failed": failed}
 
     opened = session()
-    modes = (["eu"] if opened["eu"] else []) + (["us", "prealert"] if opened["us"] else [])
+    # Idle loops recheck local sessions so a 15:00 CET window also catches the 15:30 US open.
+    modes = ["eu", "us", "prealert"] if any(opened.values()) else []
     print("SHADOW_ACTIVE_LOOPS " + json.dumps(modes), flush=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         loops = list(pool.map(market_loop, modes))
