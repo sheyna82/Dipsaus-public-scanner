@@ -21,11 +21,18 @@ def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
 
+class ArtifactRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        redirected = super().redirect_request(request, fp, code, msg, headers, newurl)
+        if redirected is not None:
+            redirected.remove_header("Authorization")
+        return redirected
+
 def api(path):
     req = urllib.request.Request("https://api.github.com/repos/" + REPO + path, headers={
         "Authorization": "Bearer " + os.environ["GH_TOKEN"],
         "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
-    with urllib.request.urlopen(req, timeout=60) as response:
+    with urllib.request.build_opener(ArtifactRedirect()).open(req, timeout=60) as response:
         return response.read()
 
 def restore():
@@ -46,16 +53,26 @@ def restore():
             manifest = json.loads(archive.read("manifest.json"))
             if manifest.get("pins") != PINS or manifest.get("schema") != SCHEMA:
                 raise RuntimeError("PRIOR_STATE_MANIFEST_MISMATCH")
+            state_items = [item for item in archive.infolist()
+                           if item.filename.startswith("state/") and not item.is_dir()]
+            if not state_items:
+                # A failed download has no state and cannot replace the last checkpoint.
+                continue
+            checksums = {}
+            for line in archive.read("SHA256SUMS").decode().splitlines():
+                digest, filename = line.split("  ", 1)
+                checksums[filename] = digest
             for item in archive.infolist():
                 path = Path(item.filename)
                 if path.is_absolute() or ".." in path.parts:
                     raise RuntimeError("INVALID_ARTIFACT_PATH")
                 if path.parts and path.parts[0] == "state" and not item.is_dir():
+                    content = archive.read(item)
+                    if hashlib.sha256(content).hexdigest() != checksums.get(item.filename):
+                        raise RuntimeError("STATE_CHECKSUM_MISMATCH")
                     target = OUT / path
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(archive.read(item))
-        if manifest.get("status") == "RESTORE_FAILED":
-            raise RuntimeError("PRIOR_RESTORE_FAILURE_REQUIRES_REPAIR")
+                    target.write_bytes(content)
         return {"status": "RESTORED", "artifact_id": artifact["id"], "source_run": run.get("id")}
     return {"status": "FIRST_RUN_EXPLICIT_INITIALIZATION"}
 
