@@ -44,3 +44,13 @@ All 89 improved financial evaluations were DATA_BLOCKED / NO_INDEPENDENT_BROKER_
 The two frozen checkouts independently request provider data; their 88 versus 89 report-row counts are not, by themselves, evidence of superior trading performance.
 79 selected frozen recovery/freshness/notification-safety regressions passed in that run.
 US market-hours execution remains unverified until an actual US session run completes; passing synthetic regressions does not replace that check.
+
+## Five-minute continuity verification
+
+Run 46392196158 completed two paired EU rounds at 09:38:46Z and 09:43:48Z on 2026-11-30 after restoring run 46391386189.
+The last improved round recorded 88 rows, all 88 followed up, 18 quotes <=120 seconds old, 14 EARLY_RECOVERY phases, 65 DEGIRO_VERIFICATION phases, and 9 rows without a qualifying phase.
+All 88 improved financial evaluations remained DATA_BLOCKED / NO_INDEPENDENT_BROKER_EVIDENCE.
+Original: 87 rows, 87 followed up, 18 quotes <=120 seconds old. Both scanners returned zero exit codes in both rounds.
+79 frozen safety regressions passed. The 5.1 MiB evidence artifact is 15363717923, SHA256 a80b80b200d622f52433365cf737af116a3484513eadb3bdec81b992f4b6ea30.
+The 55-minute execution window was activated after this verification. Market-opening wake-up logic will be checked against actual US market-hour output; it has not been claimed as market-verified.
+A separate ChatGPT verification task is scheduled for 2026-11-30 16:10 Europe/Amsterdam. It is instructed to check real US discovery, PRE-ALERT, source ages and the actual external heartbeat.
