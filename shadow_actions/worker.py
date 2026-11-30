@@ -31,7 +31,11 @@ def neutral_hydrate():
         "notification_quality_gate.json": {"auto_us_notify_watchlist": [], "auto_us_silent_follow": []},
     }
     for name, data in configs.items():
-        (Path("config") / name).write_text(json.dumps(data))
+        target = Path("config") / name
+        if not target.exists():
+            temp = target.with_name(name + "." + str(os.getpid()) + ".tmp")
+            temp.write_text(json.dumps(data))
+            temp.replace(target)
 
 # No private repository, notifier, or account inputs are made available.
 assert not any(os.getenv(key) for key in (
