@@ -1,5 +1,5 @@
 """Artifact-backed isolated paired shadow trial, executed only by GitHub Actions."""
-import concurrent.futures, hashlib, io, json, os, shutil, subprocess, sys, time, urllib.request, zipfile
+import concurrent.futures, hashlib, io, json, os, shutil, signal, subprocess, sys, time, urllib.request, zipfile
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -66,11 +66,14 @@ def execute(lane, mode, folder):
     env.update(SCANNER_NOTIFICATIONS_ENABLED="false")
     with log.open("w") as stream:
         try:
-            code = subprocess.run(
+            process = subprocess.Popen(
                 [sys.executable, str(ROOT / "harness/shadow_actions/worker.py"),
                  lane, mode, str(OUT / "state" / lane)],
-                cwd=ROOT / lane, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=1500).returncode
+                cwd=ROOT / lane, env=env, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+            code = process.wait(timeout=1500)
         except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
             code = 124
     target = folder / lane / mode
     source = ROOT / lane / "reports"
@@ -114,7 +117,7 @@ def register(lane, mode, run_id, folder, okay):
             "status": "DATA_BLOCKED", "reason": "NO_INDEPENDENT_BROKER_EVIDENCE",
             "trade_ready": False, "order_placement_enabled": False}
         record = {
-            "symbol": symbol, "market": mode.upper(), "observed_utc": checked.isoformat(),
+            "symbol": symbol, "market": "EU" if mode == "eu" else "US", "observed_utc": checked.isoformat(),
             "report_generated_utc": generated, "quote_utc": stamp, "quote_age_seconds": quote_age,
             "quote_live_at_audit": quote_age is not None and 0 <= quote_age <= 120,
             "provider_freshness_at_scanner": row.get("provider_freshness_pass"),
@@ -123,11 +126,14 @@ def register(lane, mode, run_id, folder, okay):
             "first_seen_utc": prior.get("first_seen_utc", checked.isoformat()),
             "prior_seen_utc": prior.get("last_seen_utc"),
             "observation_count": prior.get("observation_count", 0) + 1,
-            "prior_phase": prior.get("phase"), "trade_ready": False, "order_placement_enabled": False}
+            "prior_phase": prior.get("phase"),
+            "provider_quote": row.get("provider_1m_quote") or row.get("provider_quote"),
+            "prior_provider_quote": prior.get("provider_quote"),
+            "trade_ready": False, "order_placement_enabled": False}
         registry[mode + "|" + symbol] = {
             "first_seen_utc": record["first_seen_utc"], "last_seen_utc": checked.isoformat(),
             "observation_count": record["observation_count"], "phase": record["phase"],
-            "last_run": run_id, "quote_utc": stamp}
+            "last_run": run_id, "quote_utc": stamp, "provider_quote": record["provider_quote"]}
         records.append(record)
     write(state_path, registry)
     summary = {"lane": lane, "mode": mode, "report_fresh": fresh_report and okay,
@@ -197,7 +203,8 @@ def main():
         if time.monotonic() - started >= window:
             break
         wait = max(0, 300 - (time.monotonic() - began))
-        if time.monotonic() - started + wait >= window:
+        reserve = 1600 if opened["us"] else 1500
+        if time.monotonic() - started + wait >= window or time.monotonic() - started + wait + reserve >= 3300:
             break
         time.sleep(wait)
     manifest.update(finished_utc=now().isoformat(), rounds=iterations,
