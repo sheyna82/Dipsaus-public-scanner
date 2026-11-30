@@ -13,6 +13,7 @@ PINS = {"improved": "7e774dbedd1911cb694b2266827bf061ca62a17d",
 REPO = "sheyna82/Dipsaus-public-scanner"
 BRANCH = "research/shadow-actions-20261130"
 SCHEMA = 1
+DEADLINE = float("inf")
 
 def now():
     return datetime.now(timezone.utc)
@@ -93,7 +94,7 @@ def execute(lane, mode, folder):
                 [sys.executable, str(ROOT / "harness/shadow_actions/worker.py"),
                  lane, mode, str(OUT / "state" / lane)],
                 cwd=ROOT / lane, env=env, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
-            code = process.wait(timeout=1500)
+            code = process.wait(timeout=min(1500, max(1, DEADLINE - time.monotonic())))
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()
@@ -168,6 +169,7 @@ def register(lane, mode, run_id, folder, okay):
     return summary
 
 def main():
+    global DEADLINE
     assert os.getenv("GITHUB_ACTIONS") == "true", "Only run on GitHub Actions"
     assert os.getenv("GITHUB_REPOSITORY") == REPO
     assert os.getenv("GITHUB_REF") == "refs/heads/" + BRANCH
@@ -192,12 +194,13 @@ def main():
     write(OUT / "restore.json", restored)
     print("SHADOW_RESTORE " + json.dumps(restored), flush=True)
     started = time.monotonic()
+    DEADLINE = started + 3300
     heartbeat_path = ROOT / "harness/shadow_actions/heartbeat.json"
     heartbeat = json.loads(heartbeat_path.read_text()) if heartbeat_path.exists() else {"enabled": True, "window_seconds": 0}
     if heartbeat.get("enabled") is not True:
         print("SHADOW_DISABLED", flush=True)
         return
-    window = min(2700, max(0, int(heartbeat.get("window_seconds", 0))))
+    window = min(3300, max(0, int(heartbeat.get("window_seconds", 0))))
     iterations = 0
     failed = False
     while True:
@@ -239,8 +242,7 @@ def main():
         if time.monotonic() - started >= window:
             break
         wait = max(0, 300 - (time.monotonic() - began))
-        reserve = 1600 if opened["us"] else 1500
-        if time.monotonic() - started + wait >= window or time.monotonic() - started + wait + reserve >= 3300:
+        if time.monotonic() - started + wait >= window or time.monotonic() + wait + 120 >= DEADLINE:
             break
         time.sleep(wait)
     manifest.update(finished_utc=now().isoformat(), rounds=iterations,
