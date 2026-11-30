@@ -205,6 +205,7 @@ def main():
     def market_loop(market):
         iterations = 0
         failed = False
+        deep_budget = 1200
         while True:
             opened = session()
             active = opened["us"] if market in ("us", "prealert") else opened["eu"]
@@ -216,7 +217,7 @@ def main():
                 continue
             if iterations and time.monotonic() - started >= window:
                 break
-            if market == "us" and DEADLINE - time.monotonic() < 1500:
+            if market == "us" and DEADLINE - time.monotonic() < deep_budget:
                 # Do not start a deep sweep that cannot fit; fast monitoring keeps running.
                 break
             if DEADLINE - time.monotonic() < 120:
@@ -260,6 +261,8 @@ def main():
             for path in folder.glob("*-candidates.json"):
                 sample = json.loads(path.read_text())[:3]
                 print("SHADOW_AUDIT_SAMPLE " + path.name + " " + json.dumps(sample), flush=True)
+            if market == "us":
+                deep_budget = min(1500, max(1200, time.monotonic() - began + 60))
             wait = max(0, 300 - (time.monotonic() - began))
             if time.monotonic() - started + wait >= window:
                 break
