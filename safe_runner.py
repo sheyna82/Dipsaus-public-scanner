@@ -252,6 +252,21 @@ def run_us_recovery(store, state):
     # starve other outstanding batches. Keep retries separate from new coverage.
     state['us_retry_batches'] = [batch for batch in queued if batch not in attempts] + sorted(incomplete)
     state['us_retry_symbols'] = retry_symbols
+    # Preserve full and partial evidence separately; never refresh old timestamps.
+    archive = dict(state.get('us_batch_evidence') or {})
+    for key, report in completed.items():
+        prior = archive.get(key, {})
+        observations = dict(prior.get('observations') or {})
+        candidates = {item['symbol']: item for item in report.get('candidates', [])
+                      if isinstance(item, dict) and isinstance(item.get('symbol'), str)}
+        for symbol in report.get('completed_symbols', []):
+            observations[symbol] = {
+                'observed_utc': report.get('finished_utc') or report.get('run_utc'),
+                'candidate': candidates.get(symbol),
+                'historical_only': True,
+            }
+        archive[key] = {'observations': observations}
+    state['us_batch_evidence'] = archive
     state['latest_us_reports'] = completed
     successful = [batch for batch in attempts if batch not in incomplete]
     state['us_last_completed_batches'] = successful
