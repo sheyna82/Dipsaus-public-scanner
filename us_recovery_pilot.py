@@ -98,6 +98,18 @@ def main():
     progress('universe_loaded', eligible=len(universe_rows), source_errors=len(errors))
     if errors or not universe_rows: raise RuntimeError("US_UNIVERSE_INVALID: source error or zero eligible equities; refusing green research run")
     n=min(LIMIT,len(universe_rows)); sample=universe_rows[batch::BATCH_COUNT][:n]
+    retry_raw = os.environ.get("US_RETRY_SYMBOLS")
+    if retry_raw is not None:
+        retry_symbols = json.loads(retry_raw)
+        if not isinstance(retry_symbols, list) or not retry_symbols or any(
+            not isinstance(symbol, str) or not symbol for symbol in retry_symbols
+        ) or len(set(retry_symbols)) != len(retry_symbols):
+            raise ValueError("INVALID_RETRY_SYMBOLS")
+        eligible = {item["symbol"] for item in sample}
+        if not set(retry_symbols).issubset(eligible):
+            raise ValueError("RETRY_SYMBOL_OUTSIDE_BATCH")
+        sample = [item for item in sample if item["symbol"] in retry_symbols]
+
     report={"run_utc":datetime.now(timezone.utc).isoformat(),"status":"BOUNDED_RESEARCH_PILOT","source":"Nasdaq Trader official lists + Yahoo public historical daily chart","selection_method":"Rotating interleaved alphabetic batch; full 21-batch universe scheduled every US trading day; NOT sector-stratified","batch_index":batch,"batch_count":BATCH_COUNT,"filtered_list_counts":counts,"excluded_by_reason":rejected,"list_errors":errors,"filtered_unique_symbols":len(universe_rows),"requested_symbols":len(sample),"actual_symbols_screened":0,"failures":{},"sample_symbols":[x["symbol"] for x in sample],"candidates":[],"full_us_scan_executed":False,"promoted_candidates_complete":False,"new_buy_valid":False,"trade_ready":False,"order_placement_enabled":False,"recovery_map_version":"historical_daily_weekly_pivots_v2_early_turn_discovery","limitations":"Discovery only. Early turns intentionally surface before weekly confirmation. Identity/event/broker/money-RR/portfolio gates remain fail-closed for execution."}
     report["completed_symbols"] = []
     try:
