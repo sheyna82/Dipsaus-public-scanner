@@ -60,6 +60,9 @@ def restore():
             if not state_items:
                 # A failed download has no state and cannot replace the last checkpoint.
                 continue
+            if "SHA256SUMS" not in archive.namelist() or manifest.get("status") not in ("COMPLETED", "SCAN_STEP_FAILED"):
+                print("SHADOW_CHECKPOINT_INCOMPLETE_SKIP " + str(artifact["id"]), flush=True)
+                continue
             checksums = {}
             for line in archive.read("SHA256SUMS").decode().splitlines():
                 digest, filename = line.split("  ", 1)
@@ -281,6 +284,9 @@ def main():
     manifest["source_checkouts_unchanged"] = all(
         subprocess.run(["git", "-C", lane, "diff", "--exit-code", "HEAD"], stdout=subprocess.DEVNULL).returncode == 0
         for lane in PINS)
+    if not manifest["source_checkouts_unchanged"]:
+        failed = True
+        manifest.update(status="SOURCE_CHECKOUT_MUTATED", scan_steps_failed=True)
     write(OUT / "manifest.json", manifest)
     with (OUT / "SHA256SUMS").open("w") as stream:
         for path in sorted(OUT.rglob("*")):
