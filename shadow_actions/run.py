@@ -1,5 +1,5 @@
 """Artifact-backed isolated paired shadow trial, executed only by GitHub Actions."""
-import concurrent.futures, hashlib, io, json, os, shutil, signal, subprocess, sys, time, urllib.request, zipfile
+import concurrent.futures, hashlib, io, json, os, shutil, signal, subprocess, sys, threading, time, urllib.request, zipfile
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,6 +14,7 @@ REPO = "sheyna82/Dipsaus-public-scanner"
 BRANCH = "research/shadow-actions-20261130"
 SCHEMA = 1
 DEADLINE = float("inf")
+REGISTRY_LOCKS = {lane: threading.Lock() for lane in PINS}
 
 def now():
     return datetime.now(timezone.utc)
@@ -201,52 +202,77 @@ def main():
         print("SHADOW_DISABLED", flush=True)
         return
     window = min(3300, max(0, int(heartbeat.get("window_seconds", 0))))
-    iterations = 0
-    failed = False
-    while True:
-        opened = session()
-        if not any(opened.values()):
-            print("SHADOW_SESSION_CLOSED " + json.dumps(opened), flush=True)
-            break
-        iterations += 1
-        folder = OUT / ("round-" + str(iterations))
-        folder.mkdir()
-        began = time.monotonic()
-        results = []
-        # Each lane has independent state and subprocesses; no mutable scanner source changes.
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            tasks = {pool.submit(execute, lane, market, folder): (lane, market)
-                     for lane in PINS for market in ("eu", "us") if opened[market]}
-            for future in concurrent.futures.as_completed(tasks):
-                result = future.result()
-                results.append(result)
-                print("SHADOW_STEP " + json.dumps(result), flush=True)
-        summaries = []
-        for result in results:
-            lane, market = result["lane"], result["mode"]
-            # Run the real PRE-ALERT after US discovery to test the candidate handoff.
-            if market == "us" and result["returncode"] == 0:
-                follow = execute(lane, "prealert", folder)
-                results_code = follow["returncode"]
-                result["prealert"] = follow
-            else:
-                results_code = result["returncode"]
-            summaries.append(register(lane, "eu" if market == "eu" else "prealert",
-                                      manifest["run_id"], folder, results_code == 0))
-            failed |= result["returncode"] != 0 or results_code != 0
-        write(folder / "summary.json", {"steps": results, "summaries": summaries})
-        print("SHADOW_ROUND " + json.dumps(summaries), flush=True)
-        for path in folder.glob("*-candidates.json"):
-            sample = json.loads(path.read_text())[:3]
-            print("SHADOW_AUDIT_SAMPLE " + path.name + " " + json.dumps(sample), flush=True)
-        if time.monotonic() - started >= window:
-            break
-        wait = max(0, 300 - (time.monotonic() - began))
-        if time.monotonic() - started + wait >= window or time.monotonic() + wait + 120 >= DEADLINE:
-            break
-        time.sleep(wait)
-    manifest.update(finished_utc=now().isoformat(), rounds=iterations,
+    def market_loop(market):
+        iterations = 0
+        failed = False
+        while True:
+            opened = session()
+            active = opened["us"] if market in ("us", "prealert") else opened["eu"]
+            if not active:
+                break
+            if iterations and time.monotonic() - started >= window:
+                break
+            if market == "us" and DEADLINE - time.monotonic() < 1500:
+                # Do not start a deep sweep that cannot fit; fast monitoring keeps running.
+                break
+            if DEADLINE - time.monotonic() < 120:
+                break
+            iterations += 1
+            folder = OUT / (market + "-round-" + str(iterations))
+            folder.mkdir()
+            began = time.monotonic()
+            lanes = list(PINS)
+            if market == "prealert":
+                lanes = []
+                for lane in PINS:
+                    state_path = OUT / "state" / lane / "us.json"
+                    if state_path.exists() and json.loads(state_path.read_text()).get("us_routes"):
+                        lanes.append(lane)
+                if not lanes:
+                    print("SHADOW_PREALERT_WAITING_FOR_DISCOVERY", flush=True)
+            results = []
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                tasks = [pool.submit(execute, lane, market, folder) for lane in lanes]
+                for future in concurrent.futures.as_completed(tasks):
+                    result = future.result()
+                    results.append(result)
+                    print("SHADOW_STEP " + json.dumps(result), flush=True)
+            summaries = []
+            for result in results:
+                lane = result["lane"]
+                if market == "us":
+                    state_path = OUT / "state" / lane / "us.json"
+                    state = json.loads(state_path.read_text()) if state_path.exists() else {}
+                    summaries.append({"lane": lane, "mode": "us", "returncode": result["returncode"],
+                                      "sweep": state.get("us_last_sweep_status"),
+                                      "next_batch": state.get("us_next_batch")})
+                else:
+                    with REGISTRY_LOCKS[lane]:
+                        summaries.append(register(lane, market, manifest["run_id"], folder,
+                                                  result["returncode"] == 0))
+                failed |= result["returncode"] != 0
+            write(folder / "summary.json", {"steps": results, "summaries": summaries})
+            print("SHADOW_ROUND " + json.dumps(summaries), flush=True)
+            for path in folder.glob("*-candidates.json"):
+                sample = json.loads(path.read_text())[:3]
+                print("SHADOW_AUDIT_SAMPLE " + path.name + " " + json.dumps(sample), flush=True)
+            wait = max(0, 300 - (time.monotonic() - began))
+            if time.monotonic() - started + wait >= window:
+                break
+            time.sleep(wait)
+        return {"mode": market, "rounds": iterations, "failed": failed}
+
+    opened = session()
+    modes = (["eu"] if opened["eu"] else []) + (["us", "prealert"] if opened["us"] else [])
+    print("SHADOW_ACTIVE_LOOPS " + json.dumps(modes), flush=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        loops = list(pool.map(market_loop, modes))
+    failed = any(loop["failed"] for loop in loops)
+    manifest.update(finished_utc=now().isoformat(), loops=loops,
                     scan_steps_failed=failed, status="SCAN_STEP_FAILED" if failed else "COMPLETED")
+    manifest["source_checkouts_unchanged"] = all(
+        subprocess.run(["git", "-C", lane, "diff", "--exit-code", "HEAD"], stdout=subprocess.DEVNULL).returncode == 0
+        for lane in PINS)
     write(OUT / "manifest.json", manifest)
     with (OUT / "SHA256SUMS").open("w") as stream:
         for path in sorted(OUT.rglob("*")):
