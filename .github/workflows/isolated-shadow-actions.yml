@@ -2,7 +2,7 @@ name: DIPSAUS isolated frozen shadow trial
 on:
   push:
     branches: [research/shadow-actions-20261130]
-    paths: ['shadow_actions/**', '.github/workflows/isolated-shadow-actions.yml']
+    paths: ['shadow_actions/heartbeat.json', '.github/workflows/isolated-shadow-actions.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,11 @@ jobs:
           python-version: '3.12'
       - name: Install pinned dependencies
         run: python -m pip install --require-hashes -r improved/requirements.lock
+      - name: Check harness syntax and frozen safety regressions
+        run: |
+          python -m py_compile harness/shadow_actions/run.py harness/shadow_actions/worker.py
+          cd improved
+          python -m unittest -v test_final_recovery_repairs test_recovery_evidence_and_followup test_us_recovery_continuity test_us_recovery_chain test_eu_research_freshness
       - name: Execute isolated paired trial
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,7 +48,7 @@ jobs:
         run: python harness/shadow_actions/run.py
       - name: Preserve trial evidence even on failure
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: isolated-shadow-${{ github.run_id }}-${{ github.run_attempt }}
           path: evidence/
