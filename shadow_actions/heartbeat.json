@@ -1,6 +1,6 @@
 {
   "enabled": true,
   "window_seconds": 3300,
-  "utc_hour": "2026-11-30T18",
+  "utc_hour": "2026-11-30T20",
   "verification": "paired-restoration-and-five-minute-followup-passed"
 }
