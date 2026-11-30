@@ -32,7 +32,11 @@ def restore():
     # Search only this trial's artifacts, including evidence from failed scan runs.
     artifacts = json.loads(api("/actions/artifacts?per_page=100"))["artifacts"]
     for artifact in artifacts:
-        if not artifact["name"].startswith("isolated-shadow-") or artifact["expired"]:
+        if not artifact["name"].startswith("isolated-shadow-"):
+            continue
+        if artifact["expired"]:
+            if (artifact.get("workflow_run") or {}).get("head_branch") == BRANCH:
+                raise RuntimeError("ISOLATED_STATE_RETENTION_EXPIRED")
             continue
         run = artifact.get("workflow_run") or {}
         if run.get("head_branch") != BRANCH:
@@ -50,6 +54,8 @@ def restore():
                     target = OUT / path
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(archive.read(item))
+        if manifest.get("status") == "RESTORE_FAILED":
+            raise RuntimeError("PRIOR_RESTORE_FAILURE_REQUIRES_REPAIR")
         return {"status": "RESTORED", "artifact_id": artifact["id"], "source_run": run.get("id")}
     return {"status": "FIRST_RUN_EXPLICIT_INITIALIZATION"}
 
@@ -160,11 +166,21 @@ def main():
                 "whole_shares": True, "manual_degiro_only": True, "automatic_orders": False},
                 "scope": "Paired frozen scanner logic; neutral local state replaces private runtime only. Provider requests are independent per lane. Not a private-account execution test."}
     write(OUT / "manifest.json", manifest)
-    restored = restore()
+    try:
+        restored = restore()
+    except Exception as exc:
+        manifest.update(status="RESTORE_FAILED", failure=type(exc).__name__, finished_utc=now().isoformat())
+        write(OUT / "manifest.json", manifest)
+        raise
     write(OUT / "restore.json", restored)
     print("SHADOW_RESTORE " + json.dumps(restored), flush=True)
     started = time.monotonic()
-    window = int(os.getenv("SHADOW_WINDOW_SECONDS", "0"))
+    heartbeat_path = ROOT / "harness/shadow_actions/heartbeat.json"
+    heartbeat = json.loads(heartbeat_path.read_text()) if heartbeat_path.exists() else {"enabled": True, "window_seconds": 0}
+    if heartbeat.get("enabled") is not True:
+        print("SHADOW_DISABLED", flush=True)
+        return
+    window = min(2700, max(0, int(heartbeat.get("window_seconds", 0))))
     iterations = 0
     failed = False
     while True:
@@ -200,6 +216,9 @@ def main():
             failed |= result["returncode"] != 0 or results_code != 0
         write(folder / "summary.json", {"steps": results, "summaries": summaries})
         print("SHADOW_ROUND " + json.dumps(summaries), flush=True)
+        for path in folder.glob("*-candidates.json"):
+            sample = json.loads(path.read_text())[:3]
+            print("SHADOW_AUDIT_SAMPLE " + path.name + " " + json.dumps(sample), flush=True)
         if time.monotonic() - started >= window:
             break
         wait = max(0, 300 - (time.monotonic() - began))
