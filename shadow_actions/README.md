@@ -23,3 +23,24 @@ No independent broker/account inputs are supplied in this public trial, so finan
 
 Artifacts are retained for 30 days; the next run restores only the latest matching isolated branch artifact with matching schema and pins.
 There is no write access from the scanner job. Long inactivity beyond retention requires explicit reinitialization review.
+
+## Operation
+
+The enabled heartbeat is initiated hourly on weekdays from 09:00 through 21:00 Europe/Amsterdam by a ChatGPT task that only updates this branch through the GitHub connector. It does not execute scanner code or start a Codex environment.
+The heartbeat push starts GitHub Actions. This external scheduling dependency is required because main may not be changed and non-default-branch cron does not run.
+A heartbeat window is bounded to 55 minutes. Within a window, EU discovery, US discovery and US PRE-ALERT have independent loops; slow deep discovery does not serialize fast checks.
+The US deep loop only starts a sweep when its complete timeout budget fits. Local market session checks use Europe/Amsterdam and America/New_York.
+The cadence is a five-minute target. Provider delays, long scans, GitHub queues and hourly startup gaps are observable limitations.
+The old local Codex shadow-check task was paused during the migration.
+
+To pause future scans, set enabled=false in heartbeat.json and pause the starter task. A job already running finishes within its bounded window.
+The workflow has a separate concurrency group and a read-only GitHub token. Each child scanner process receives neither that token nor private secrets.
+Download redirects strip Authorization before following GitHub's signed artifact-storage URL.
+State checksums are verified on restore. Failed downloads do not overwrite the last usable checkpoint.
+
+The first successful paired EU run was 46390694339. Run 46391386189 independently restored artifact 15362073903, completed both scanners and followed up 88/89 improved rows.
+Its audit at 2026-11-30T09:34:33Z counted 19 quotes <=120 seconds old, 10 EARLY_RECOVERY rows, 62 DEGIRO_VERIFICATION rows, and 17 rows without a current qualifying phase.
+All 89 improved financial evaluations were DATA_BLOCKED / NO_INDEPENDENT_BROKER_EVIDENCE.
+The two frozen checkouts independently request provider data; their 88 versus 89 report-row counts are not, by themselves, evidence of superior trading performance.
+79 selected frozen recovery/freshness/notification-safety regressions passed in that run.
+US market-hours execution remains unverified until an actual US session run completes; passing synthetic regressions does not replace that check.
