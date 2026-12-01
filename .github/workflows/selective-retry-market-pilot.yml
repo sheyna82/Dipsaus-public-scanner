@@ -1,4 +1,4 @@
-name: Selective retry US market pilot
+name: Selective retry US market pilot — silent retention
 on:
   push:
     branches:
@@ -49,6 +49,7 @@ jobs:
           store = LocalStore()
           state = {'signals': {}, 'order_placement_enabled': False}
           safe_runner.run_us_recovery(store, state)
+          Path('pilot-output/sweep-1.json').write_text(Path('pilot-output/state.json').read_text())
           safe_runner.run_us_recovery(store, json.loads(Path('pilot-output/state.json').read_text()))
           PY
       - uses: actions/upload-artifact@v4
