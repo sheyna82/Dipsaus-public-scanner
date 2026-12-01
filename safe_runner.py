@@ -182,7 +182,6 @@ def run_us_recovery(store, state):
     previous = state.get('us_routes') or {}
     gate = read_report(Path('config/notification_quality_gate.json'))
     fast = None
-    immediate_retry = None
 
     def publish():
         now = datetime.now(timezone.utc)
@@ -190,7 +189,7 @@ def run_us_recovery(store, state):
         state['us_routes'] = build_routes(handoff, gate, now=now, previous=previous,
                                           fast_failed=fast is None, failed_batches=incomplete)
 
-    def checkpoint():
+    def checkpoint(*, in_flight=False):
         # Rotate failed retries to the tail so a permanently broken batch cannot
         # starve other outstanding batches. Keep retries separate from new coverage.
         state['us_retry_batches'] = [batch for batch in queued if batch not in attempts] + sorted(incomplete)
@@ -213,7 +212,7 @@ def run_us_recovery(store, state):
         state['latest_us_reports'] = completed
         successful = [batch for batch in attempts if batch not in incomplete]
         state['us_last_completed_batches'] = successful
-        state['us_last_sweep_status'] = {'fast_ok': fast is not None, 'deep_status': 'IN_PROGRESS' if sum(attempts.values()) < 7 else 'PARTIAL' if incomplete else 'COMPLETE',
+        state['us_last_sweep_status'] = {'fast_ok': fast is not None, 'deep_status': 'IN_PROGRESS' if in_flight or sum(attempts.values()) < 7 else 'PARTIAL' if incomplete else 'COMPLETE',
                                          'failed_batches': sorted(incomplete), 'batch_attempts': dict(attempts)}
         state['us_next_batch'] = cursor
         store.save(state)
@@ -236,15 +235,15 @@ def run_us_recovery(store, state):
 
         batch_output = Path('reports/us_recovery_pilot.json')
         for _ in range(7):
-            if immediate_retry is not None:
-                batch, immediate_retry = immediate_retry, None
-            elif due:
+            if due:
                 batch = due.pop(0)
             else:
                 while cursor in attempts:
                     cursor = (cursor + 1) % 21
                 batch, cursor = cursor, (cursor + 1) % 21
             attempts[batch] += 1
+            incomplete.add(batch)
+            checkpoint(in_flight=True)  # Persist in-flight work before starting the producer.
             batch_output.unlink(missing_ok=True)
             report = {}
             try:
@@ -265,6 +264,10 @@ def run_us_recovery(store, state):
                 'requested_symbols' in report and report.get('actual_symbols_screened') != report['requested_symbols'])
             if partial:
                 incomplete.add(batch)
+                if not valid:
+                    # A stale subset may no longer belong to the current universe.
+                    # Retry the full batch next time rather than looping forever.
+                    retry_symbols.pop(str(batch), None)
                 requested = report.get('sample_symbols')
                 screened = report.get('completed_symbols')
                 if valid and isinstance(requested, list) and isinstance(screened, list) and all(isinstance(x, str) for x in requested + screened) and set(screened).issubset(requested):
