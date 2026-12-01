@@ -273,6 +273,36 @@ class SourceAndSchedulerTests(unittest.TestCase):
 
 
 class SelectiveRetryCheckpointTests(unittest.TestCase):
+    def test_cooldown_survives_restart_and_skips_pending_batch(self):
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            store = Store()
+            calls = []
+            clock = type('TestClock', (datetime,), {'now': staticmethod(lambda zone=None: NOW)})
+            def producer(script, **kwargs):
+                if script == 'us_momentum_recovery_discovery.py':
+                    Path(kwargs['US_FAST_REPORT']).write_text(json.dumps(fast()))
+                    return
+                batch = kwargs['US_BATCH']
+                calls.append(batch)
+                report = dict(deep(), batch_index=batch)
+                if batch == 0:
+                    report.update(requested_symbols=2, sample_symbols=['VIK', 'MISS'],
+                                  completed_symbols=['VIK'], failures={'MISS': 'ValueError'},
+                                  failure_details={'MISS': {'reason_code': 'INSUFFICIENT_VALID_DAILY_BARS'}})
+                Path('reports/us_recovery_pilot.json').write_text(json.dumps(report))
+            with patch.object(safe_runner, 'run', side_effect=producer), patch.object(safe_runner, 'datetime', clock):
+                safe_runner.run_us_recovery(store, {'signals': {}})
+                saved = copy.deepcopy(store.load())
+                self.assertEqual(saved['us_retry_after']['0'], NOW.timestamp() + 86400)
+                self.assertEqual(saved['us_retry_symbols']['0'], ['MISS'])
+                saved['us_next_batch'] = 0
+                calls.clear()
+                safe_runner.run_us_recovery(store, saved)
+                self.assertNotIn(0, calls)
+                self.assertEqual(len(calls), 7)
+                self.assertIn(0, store.load()['us_retry_batches'])
+                self.assertEqual(store.load()['us_retry_after']['0'], NOW.timestamp() + 86400)
+
     def test_partial_batch_then_interruption_and_restart(self):
         with tempfile.TemporaryDirectory() as directory, chdir(directory):
             store = Store()
