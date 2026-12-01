@@ -257,6 +257,16 @@ def run_us_recovery(store, state):
                 report = read_report(batch_output)
             valid = (type(report.get('batch_index')) is int and report['batch_index'] == batch
                      and isinstance(report.get('deep_dive_queue'), list))
+            # Opt-in isolated audit: retain every attempt, including missing reports.
+            audit_dir = os.environ.get('US_BATCH_AUDIT_DIR')
+            if audit_dir:
+                audit = Path(audit_dir)
+                audit.mkdir(parents=True, exist_ok=True)
+                stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+                target = audit / f'{stamp}-batch-{batch:02d}.json'
+                target.write_text(json.dumps({'batch': batch, 'valid': valid,
+                                              'requested_retry_symbols': retry_symbols.get(str(batch)),
+                                              'report': report}, default=str))
             if valid:
                 completed_reports.append(report)
                 completed[f'batch_{batch}.json'] = report
