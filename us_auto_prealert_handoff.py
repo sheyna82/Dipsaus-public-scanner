@@ -61,7 +61,8 @@ def build_handoff(batch_reports, fast_report, *, now):
         candidates = {row['symbol']: row for row in report.get('candidates', [])}
         queued = {row['symbol']: row for row in report.get('deep_dive_queue', [])}
         exclusions = report.get('queue_exclusions', {})
-        rejected = set(exclusions.get('near_overhead', [])) | set(exclusions.get('liquidity_review', []))
+        near_overhead = set(exclusions.get('near_overhead', []))
+        rejected = set(exclusions.get('liquidity_review', []))
         symbols = set(report.get('sample_symbols', [])) | candidates.keys() | queued.keys()
         for symbol in sorted(symbols):
             identity = shortlist.get(symbol, {})
@@ -71,10 +72,12 @@ def build_handoff(batch_reports, fast_report, *, now):
                 status = UNAVAILABLE
             elif identity.get('identity_status') == 'IDENTITY_MISMATCH' or (evidence and evidence['identity_status'] == 'IDENTITY_MISMATCH'):
                 status = REVOKED
-            elif symbol in queued and evidence['auto_promoted']:
-                status = QUALIFIED
             elif symbol in rejected:
                 status = REJECTED
+            elif symbol in near_overhead:
+                status = DEFERRED if evidence and evidence['auto_promoted'] else REJECTED
+            elif symbol in queued and evidence['auto_promoted']:
+                status = QUALIFIED
             elif evidence:
                 status = DEFERRED
             else:
