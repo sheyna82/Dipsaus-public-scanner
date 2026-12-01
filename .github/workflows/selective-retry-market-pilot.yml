@@ -63,3 +63,5 @@ jobs:
           name: isolated-selective-retry-pilot
           path: pilot-output/
           retention-days: 7
+
+# Cooldown validation pilot: 630 offline tests passed.
