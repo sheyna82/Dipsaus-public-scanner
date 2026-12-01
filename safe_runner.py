@@ -190,6 +190,34 @@ def run_us_recovery(store, state):
         state['us_routes'] = build_routes(handoff, gate, now=now, previous=previous,
                                           fast_failed=fast is None, failed_batches=incomplete)
 
+    def checkpoint():
+        # Rotate failed retries to the tail so a permanently broken batch cannot
+        # starve other outstanding batches. Keep retries separate from new coverage.
+        state['us_retry_batches'] = [batch for batch in queued if batch not in attempts] + sorted(incomplete)
+        state['us_retry_symbols'] = retry_symbols
+        # Preserve full and partial evidence separately; never refresh old timestamps.
+        archive = dict(state.get('us_batch_evidence') or {})
+        for key, report in completed.items():
+            prior = archive.get(key, {})
+            observations = dict(prior.get('observations') or {})
+            candidates = {item['symbol']: item for item in report.get('candidates', [])
+                          if isinstance(item, dict) and isinstance(item.get('symbol'), str)}
+            for symbol in report.get('completed_symbols', []):
+                observations[symbol] = {
+                    'observed_utc': report.get('finished_utc') or report.get('run_utc'),
+                    'candidate': candidates.get(symbol),
+                    'historical_only': True,
+                }
+            archive[key] = {'observations': observations}
+        state['us_batch_evidence'] = archive
+        state['latest_us_reports'] = completed
+        successful = [batch for batch in attempts if batch not in incomplete]
+        state['us_last_completed_batches'] = successful
+        state['us_last_sweep_status'] = {'fast_ok': fast is not None, 'deep_status': 'PARTIAL' if incomplete else 'COMPLETE',
+                                         'failed_batches': sorted(incomplete), 'batch_attempts': dict(attempts)}
+        state['us_next_batch'] = cursor
+        store.save(state)
+
     with tempfile.TemporaryDirectory(prefix='us-recovery-', dir='reports') as folder:
         fast_path = Path(folder) / 'fast.json'
         try:
@@ -247,33 +275,10 @@ def run_us_recovery(store, state):
             else:
                 incomplete.discard(batch)
                 retry_symbols.pop(str(batch), None)
+            publish()
+            checkpoint()
         publish()
-    # Rotate failed retries to the tail so a permanently broken batch cannot
-    # starve other outstanding batches. Keep retries separate from new coverage.
-    state['us_retry_batches'] = [batch for batch in queued if batch not in attempts] + sorted(incomplete)
-    state['us_retry_symbols'] = retry_symbols
-    # Preserve full and partial evidence separately; never refresh old timestamps.
-    archive = dict(state.get('us_batch_evidence') or {})
-    for key, report in completed.items():
-        prior = archive.get(key, {})
-        observations = dict(prior.get('observations') or {})
-        candidates = {item['symbol']: item for item in report.get('candidates', [])
-                      if isinstance(item, dict) and isinstance(item.get('symbol'), str)}
-        for symbol in report.get('completed_symbols', []):
-            observations[symbol] = {
-                'observed_utc': report.get('finished_utc') or report.get('run_utc'),
-                'candidate': candidates.get(symbol),
-                'historical_only': True,
-            }
-        archive[key] = {'observations': observations}
-    state['us_batch_evidence'] = archive
-    state['latest_us_reports'] = completed
-    successful = [batch for batch in attempts if batch not in incomplete]
-    state['us_last_completed_batches'] = successful
-    state['us_last_sweep_status'] = {'fast_ok': fast is not None, 'deep_status': 'PARTIAL' if incomplete else 'COMPLETE',
-                                     'failed_batches': sorted(incomplete), 'batch_attempts': dict(attempts)}
-    state['us_next_batch'] = cursor
-    store.save(state)
+    checkpoint()
     print(f'US_RECOVERY_SWEEP: fast_ok={int(fast is not None)} deep_completed={len(successful)} deep_failed={len(incomplete)}', flush=True)
     if fast is None and not completed_reports:
         raise RuntimeError('US_RECOVERY_NO_VALID_LANE')
