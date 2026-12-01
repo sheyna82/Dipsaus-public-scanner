@@ -339,6 +339,28 @@ class NearOverheadRetentionTests(unittest.TestCase):
         self.assertEqual(rejected['scan_outcomes']['VIK']['deep'], 'REJECTED')
         self.assertFalse(rejected['rows'])
 
+
+    def test_deferred_near_overhead_requalifies_for_attention_only(self):
+        from us_live_trigger_routes import monitor_recovery
+        report = deep(SESSION_OPEN, selected=False)
+        item = report['candidates'][0]
+        item['research_triage'].update(space_to_first_overhead_pct=0.2,
+                                      early_turn=True, first_overhead_reference_usd=102)
+        report['queue_exclusions'] = {'near_overhead': ['VIK']}
+        row = update(deep_reports=[report], now=SESSION_OPEN)['rows'][0]
+        self.assertFalse(row['phone_notification_eligible'])
+        result = monitor_recovery(row, snapshot('VIK', PRICES))
+        self.assertEqual(result['requalified_lanes'], ['deep'])
+        self.assertTrue(result['phone_notification_eligible'])
+        self.assertFalse(result['prealert_trigger_observed'])
+        self.assertFalse(result['trade_ready'])
+        self.assertFalse(result['execution_ready'])
+        self.assertFalse(result['order_placement_enabled'])
+        self.assertIn('NET-MONEY-RR-NOT-VERIFIED', result['execution_blocks'])
+        blocked = monitor_recovery(dict(row, allow_requalification=False), snapshot('VIK', PRICES))
+        self.assertFalse(blocked['phone_notification_eligible'])
+        self.assertFalse(blocked['requalified_lanes'])
+
     def test_near_overhead_without_structure_is_rejected(self):
         report = deep(selected=False)
         report['candidates'][0]['research_triage']['bottom_signal_count'] = 1
