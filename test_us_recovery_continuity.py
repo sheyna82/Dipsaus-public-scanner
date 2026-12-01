@@ -319,3 +319,30 @@ class SelectiveRetryCheckpointTests(unittest.TestCase):
             self.assertEqual(set(final['us_batch_evidence']['batch_0.json']['observations']), {'VIK', 'MISS'})
             self.assertIn('VIK', final['us_routes']['lane_registry'])
             self.assertEqual(final['us_last_sweep_status']['deep_status'], 'COMPLETE')
+
+
+class NearOverheadRetentionTests(unittest.TestCase):
+    def test_near_overhead_is_silent_and_liquidity_exclusion_remains_terminal(self):
+        report = deep(selected=False)
+        item = report['candidates'][0]
+        item['research_triage'].update(space_to_first_overhead_pct=0.2, early_turn=True)
+        report['queue_exclusions'] = {'near_overhead': ['VIK']}
+        routes = update(deep_reports=[report])
+        self.assertEqual(routes['scan_outcomes']['VIK']['deep'], 'QUALIFIED_DEFERRED')
+        row = routes['rows'][0]
+        self.assertEqual(row['status'], 'SILENT-FOLLOW')
+        self.assertFalse(row['phone_notification_eligible'])
+        self.assertFalse(row['trade_ready'])
+        self.assertIn('deep', row['live_routes'])
+        report['queue_exclusions']['liquidity_review'] = ['VIK']
+        rejected = update(deep_reports=[report])
+        self.assertEqual(rejected['scan_outcomes']['VIK']['deep'], 'REJECTED')
+        self.assertFalse(rejected['rows'])
+
+    def test_near_overhead_without_structure_is_rejected(self):
+        report = deep(selected=False)
+        report['candidates'][0]['research_triage']['bottom_signal_count'] = 1
+        report['queue_exclusions'] = {'near_overhead': ['VIK']}
+        routes = update(deep_reports=[report])
+        self.assertEqual(routes['scan_outcomes']['VIK']['deep'], 'REJECTED')
+        self.assertFalse(routes['rows'])
