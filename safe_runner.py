@@ -213,7 +213,7 @@ def run_us_recovery(store, state):
         state['latest_us_reports'] = completed
         successful = [batch for batch in attempts if batch not in incomplete]
         state['us_last_completed_batches'] = successful
-        state['us_last_sweep_status'] = {'fast_ok': fast is not None, 'deep_status': 'PARTIAL' if incomplete else 'COMPLETE',
+        state['us_last_sweep_status'] = {'fast_ok': fast is not None, 'deep_status': 'IN_PROGRESS' if sum(attempts.values()) < 7 else 'PARTIAL' if incomplete else 'COMPLETE',
                                          'failed_batches': sorted(incomplete), 'batch_attempts': dict(attempts)}
         state['us_next_batch'] = cursor
         store.save(state)
@@ -279,7 +279,7 @@ def run_us_recovery(store, state):
             checkpoint()
         publish()
     checkpoint()
-    print(f'US_RECOVERY_SWEEP: fast_ok={int(fast is not None)} deep_completed={len(successful)} deep_failed={len(incomplete)}', flush=True)
+    print(f"US_RECOVERY_SWEEP: fast_ok={int(fast is not None)} deep_completed={len(state['us_last_completed_batches'])} deep_failed={len(incomplete)}", flush=True)
     if fast is None and not completed_reports:
         raise RuntimeError('US_RECOVERY_NO_VALID_LANE')
 
