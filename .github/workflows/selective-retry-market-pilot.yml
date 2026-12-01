@@ -1,0 +1,59 @@
+name: Selective retry US market pilot
+on:
+  push:
+    branches:
+      - research/us-selective-retry-20261130
+    paths:
+      - '.github/workflows/selective-retry-market-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.lock
+      - name: Wait for US regular session
+        run: |
+          python - <<'PY'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          import time
+          now = datetime.now(ZoneInfo('America/New_York'))
+          start = now.replace(hour=9, minute=35, second=0, microsecond=0)
+          delay = (start-now).total_seconds()
+          if now.weekday() >= 5 or now.hour >= 15 or delay > 1200:
+              raise SystemExit('Outside pilot launch window; no market requests made')
+          if delay > 0:
+              time.sleep(delay)
+          PY
+      - name: Run isolated public discovery
+        run: |
+          mkdir -p pilot-output reports
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import safe_runner
+          class LocalStore:
+              def save(self, state):
+                  p = Path('pilot-output/state.json')
+                  t = p.with_suffix('.tmp')
+                  t.write_text(json.dumps(state, default=str))
+                  t.replace(p)
+          store = LocalStore()
+          state = {'signals': {}, 'order_placement_enabled': False}
+          safe_runner.run_us_recovery(store, state)
+          safe_runner.run_us_recovery(store, json.loads(Path('pilot-output/state.json').read_text()))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-selective-retry-pilot
+          path: pilot-output/
+          retention-days: 7
