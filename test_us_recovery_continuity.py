@@ -270,3 +270,52 @@ class SourceAndSchedulerTests(unittest.TestCase):
             self.assertEqual(store.load()['us_retry_batches'], [0, 4])
             self.assertEqual(set(store.load()['us_last_completed_batches']), {1, 2, 3, 5, 6})
             self.assertEqual(set(store.load()['us_routes']['rows'][0]['discovery_evidence']), {'fast', 'deep'})
+
+
+class SelectiveRetryCheckpointTests(unittest.TestCase):
+    def test_partial_batch_then_interruption_and_restart(self):
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            store = Store()
+            calls = []
+            clock = type('TestClock', (datetime,), {'now': staticmethod(lambda zone=None: NOW)})
+            def producer(script, **kwargs):
+                if script == 'us_momentum_recovery_discovery.py':
+                    Path(kwargs['US_FAST_REPORT']).write_text(json.dumps(fast()))
+                    return
+                batch = kwargs['US_BATCH']
+                calls.append((batch, kwargs.get('US_RETRY_SYMBOLS')))
+                if batch == 1:
+                    raise KeyboardInterrupt()
+                report = dict(deep(), batch_index=batch, requested_symbols=2,
+                              sample_symbols=['VIK', 'MISS'], failures={'MISS': 'ValueError'})
+                Path('reports/us_recovery_pilot.json').write_text(json.dumps(report))
+            with patch.object(safe_runner, 'run', side_effect=producer), patch.object(safe_runner, 'datetime', clock):
+                with self.assertRaises(KeyboardInterrupt):
+                    safe_runner.run_us_recovery(store, {'signals': {}})
+            saved = copy.deepcopy(store.load())
+            self.assertEqual(saved['us_retry_batches'], [0, 1])
+            self.assertEqual(saved['us_retry_symbols']['0'], ['MISS'])
+            self.assertEqual(saved['us_next_batch'], 2)
+            self.assertEqual(saved['us_last_sweep_status']['deep_status'], 'IN_PROGRESS')
+            self.assertIn('VIK', saved['us_batch_evidence']['batch_0.json']['observations'])
+            def resumed(script, **kwargs):
+                if script == 'us_momentum_recovery_discovery.py':
+                    Path(kwargs['US_FAST_REPORT']).write_text(json.dumps(fast()))
+                    return
+                batch = kwargs['US_BATCH']
+                calls.append((batch, kwargs.get('US_RETRY_SYMBOLS')))
+                if batch == 0:
+                    self.assertEqual(json.loads(kwargs['US_RETRY_SYMBOLS']), ['MISS'])
+                    report = dict(deep(), batch_index=0, sample_symbols=['MISS'],
+                                  completed_symbols=['MISS'], candidates=[], deep_dive_queue=[])
+                else:
+                    report = dict(deep(), batch_index=batch)
+                Path('reports/us_recovery_pilot.json').write_text(json.dumps(report))
+            with patch.object(safe_runner, 'run', side_effect=resumed), patch.object(safe_runner, 'datetime', clock):
+                safe_runner.run_us_recovery(store, saved)
+            final = store.load()
+            self.assertEqual(final['us_retry_batches'], [])
+            self.assertEqual(final['us_retry_symbols'], {})
+            self.assertEqual(set(final['us_batch_evidence']['batch_0.json']['observations']), {'VIK', 'MISS'})
+            self.assertIn('VIK', final['us_routes']['lane_registry'])
+            self.assertEqual(final['us_last_sweep_status']['deep_status'], 'COMPLETE')
