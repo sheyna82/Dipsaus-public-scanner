@@ -1,0 +1,19 @@
+name: Selective retry offline validation
+on:
+  push:
+    branches:
+      - research/us-selective-retry-20261130
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile safe_runner.py us_recovery_pilot.py
+      - run: python -m pip install pytest requests
+      - run: python -m pytest -q
