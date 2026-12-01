@@ -136,6 +136,10 @@ def main():
                     if candidate is not None: report["candidates"].append(candidate)
                 except Exception as exc:
                     report["failures"][symbol] = type(exc).__name__
+                    # Preserve the legacy failure map; expose only safe diagnostic codes.
+                    detail = str(exc).strip()
+                    code = detail if detail and len(detail) <= 100 and all(c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for c in detail) else "UNCLASSIFIED"
+                    report.setdefault("failure_details", {})[symbol] = {"exception_type": type(exc).__name__, "reason_code": code}
                 processed = report["actual_symbols_screened"] + len(report["failures"])
                 if processed % 20 == 0 or processed == len(sample):
                     progress("screen_progress", processed=processed, requested=len(sample), failures=len(report["failures"]))
