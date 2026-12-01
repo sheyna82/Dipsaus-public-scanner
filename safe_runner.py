@@ -175,8 +175,9 @@ def run_us_recovery(store, state):
     cursor = int(state.get('us_next_batch', 0)) % 21
     queued = list(dict.fromkeys(batch for batch in state.get('us_retry_batches', [])
                                 if type(batch) is int and 0 <= batch < 21))
-    due = queued[:3]
     retry_symbols = dict(state.get('us_retry_symbols') or {})
+    retry_after = dict(state.get('us_retry_after') or {})
+    due = [batch for batch in queued if retry_after.get(str(batch), 0) <= datetime.now(timezone.utc).timestamp()][:3]
     attempts, completed, incomplete = Counter(), {}, set()
     completed_reports = []
     previous = state.get('us_routes') or {}
@@ -194,6 +195,7 @@ def run_us_recovery(store, state):
         # starve other outstanding batches. Keep retries separate from new coverage.
         state['us_retry_batches'] = [batch for batch in queued if batch not in attempts] + sorted(incomplete)
         state['us_retry_symbols'] = retry_symbols
+        state['us_retry_after'] = retry_after
         # Preserve full and partial evidence separately; never refresh old timestamps.
         archive = dict(state.get('us_batch_evidence') or {})
         for key, report in completed.items():
@@ -238,8 +240,12 @@ def run_us_recovery(store, state):
             if due:
                 batch = due.pop(0)
             else:
-                while cursor in attempts:
+                for _skip in range(21):
+                    if cursor not in attempts and retry_after.get(str(cursor), 0) <= datetime.now(timezone.utc).timestamp():
+                        break
                     cursor = (cursor + 1) % 21
+                else:
+                    break
                 batch, cursor = cursor, (cursor + 1) % 21
             attempts[batch] += 1
             incomplete.add(batch)
@@ -284,10 +290,18 @@ def run_us_recovery(store, state):
                     missing = sorted(set(requested) - set(screened))
                     if missing:
                         retry_symbols[str(batch)] = missing
+                        codes = report.get('failure_details') or {}
+                        delays = {'INSUFFICIENT_VALID_DAILY_BARS': 86400,
+                                  'PARTIAL_OR_INCONSISTENT_OHLCV': 86400,
+                                  'STALE_OR_FUTURE_DAILY_HISTORY': 3600}
+                        delay = min(delays.get((codes.get(symbol) or {}).get('reason_code'), 0)
+                                    for symbol in missing)
+                        retry_after[str(batch)] = datetime.now(timezone.utc).timestamp() + delay
                 # Retry in a later sweep; reserve this sweep for new coverage.
             else:
                 incomplete.discard(batch)
                 retry_symbols.pop(str(batch), None)
+                retry_after.pop(str(batch), None)
             publish()
             checkpoint()
         publish()
