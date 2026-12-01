@@ -38,6 +38,7 @@ jobs:
           mkdir -p pilot-output reports
           python - <<'PY'
           import json
+          import shutil
           from pathlib import Path
           import safe_runner
           class LocalStore:
@@ -50,7 +51,9 @@ jobs:
           state = {'signals': {}, 'order_placement_enabled': False}
           safe_runner.run_us_recovery(store, state)
           Path('pilot-output/sweep-1.json').write_text(Path('pilot-output/state.json').read_text())
+          shutil.copytree('reports', 'pilot-output/reports-sweep-1', dirs_exist_ok=True)
           safe_runner.run_us_recovery(store, json.loads(Path('pilot-output/state.json').read_text()))
+          shutil.copytree('reports', 'pilot-output/reports-sweep-2', dirs_exist_ok=True)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
