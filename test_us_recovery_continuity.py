@@ -246,7 +246,7 @@ class SourceAndSchedulerTests(unittest.TestCase):
         polled = {row['symbol'] for cycle in range(3) for row in automatic_watch_sample(routes, cycle)}
         self.assertEqual(polled, set(symbols))
 
-    def test_failed_batch_retries_next_and_persists_unresolved_without_extra_attempts(self):
+    def test_failed_batches_deferred_to_preserve_new_coverage(self):
         with tempfile.TemporaryDirectory() as directory, chdir(directory):
             calls = []
 
@@ -265,8 +265,8 @@ class SourceAndSchedulerTests(unittest.TestCase):
             clock = type('TestClock', (datetime,), {'now': staticmethod(lambda zone=None: NOW)})
             with patch.object(safe_runner, 'run', side_effect=run), patch.object(safe_runner, 'datetime', clock):
                 safe_runner.run_us_recovery(store, state)
-            self.assertEqual(calls[:4], [4, 4, 0, 0])
+            self.assertEqual(calls, [4, 0, 1, 2, 3, 5, 6])
             self.assertEqual(len(calls), 7)
-            self.assertEqual(store.load()['us_retry_batches'], [4])
-            self.assertIn(0, store.load()['us_last_completed_batches'])
+            self.assertEqual(store.load()['us_retry_batches'], [0, 4])
+            self.assertEqual(set(store.load()['us_last_completed_batches']), {1, 2, 3, 5, 6})
             self.assertEqual(set(store.load()['us_routes']['rows'][0]['discovery_evidence']), {'fast', 'deep'})
