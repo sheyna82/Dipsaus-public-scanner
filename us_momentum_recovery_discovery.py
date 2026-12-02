@@ -145,7 +145,7 @@ def main():
                 audit["discovery_gate_rejected"]+=1
                 continue
             audit["qualified"]+=1
-            candidates.append({"symbol":symbol,"name":q.get("shortName") or q.get("longName"),
+            candidates.append({"discovered_utc":datetime.now(timezone.utc).isoformat(),"quote_kind":"unverified_reference","symbol":symbol,"name":q.get("shortName") or q.get("longName"),
               "status":"STRUCTURE-RECOGNISED" if structural else ("EARLY-RECOVERY-RESEARCH" if early else ("SOLD-OFF-RECOVERY-WATCH" if sold_off_watch else "DISCOVERY-WATCH")),
               "sold_off_recovery_watch":sold_off_watch,
               "structure_quality_pass":structural,"early_recovery_observed":early,"reference_price_usd":round(price,3),
@@ -158,7 +158,7 @@ def main():
               "requires":["fresh broker structure","structural invalidation","company/news/event clearance","resistance map","DYNAMIC SIZING MONEY gate","R/R >= 2","portfolio fit","no chase"]})
         except Exception as exc: failures[symbol]=type(exc).__name__
     candidates.sort(key=lambda x:(not x["structure_quality_pass"],not x["early_recovery_observed"],-(x.get("day_change_pct") or 0),x["symbol"]))
-    out={"generated_utc":now.isoformat(),"scope":"broad liquid US recovery discovery; structure recognition separated from execution; never automatic buy",
+    out={"started_utc":now.isoformat(),"generated_utc":datetime.now(timezone.utc).isoformat(),"scope":"broad liquid US recovery discovery; structure recognition separated from execution; never automatic buy",
          "source":"Nasdaq Trader official Nasdaq + other-listed universe; Yahoo chart data for price/history/intraday; Yahoo ranked lists enrichment only",
          "coverage_audit":audit,
          "candidate_count":len(candidates),"structure_count":sum(x["structure_quality_pass"] for x in candidates),
