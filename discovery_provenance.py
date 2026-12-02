@@ -23,8 +23,10 @@ def register(ledger, *, symbol, group, discovered_utc, quote, evidence_id, indep
 def label(ledger, symbol, route):
     rows = ledger.get(symbol,{})
     chat = rows.get('C',{})
-    auto = any(rows.get(g,{}).get('independent') is True for g in ('A','B'))
-    if chat.get('independent') is True and auto:
+    # A flag alone is not evidence. Require an audited exposure boundary.
+    proof = rows.get('D', {})
+    auto = any(independent_pair(chat, rows.get(g, {}), proof) for g in ('A','B'))
+    if auto:
         return 'DUBBELE ONTDEKKING'
     if route == 'MANUAL-RECOVERY' and chat.get('evidence_id') and rows.get('D', {}).get('evidence_id'):
         return 'CHATGPT + DIPSAUS'
@@ -55,3 +57,25 @@ def register_chatgpt_candidate(ledger, *, symbol, discovered_utc, quote,
     register(updated, symbol=symbol, group='D', discovered_utc=accepted_utc,
              quote=quote, evidence_id=acceptance_evidence_id, independent=False)
     return updated
+
+
+def independent_pair(chat, auto, acceptance):
+    """Conservative overlap gate: both discoveries precede documented exposure."""
+    try:
+        if not (chat.get('independent') is True and auto.get('independent') is True):
+            return False
+        ids = [row['evidence_id'] for row in (chat, auto, acceptance)]
+        if not all(isinstance(x, str) and x.strip() for x in ids) or len(set(ids)) != 3:
+            return False
+        # Acceptance alone is not proof of first exposure. Require explicit
+        # audited first-exposure evidence, supplied by a future verified intake.
+        boundary = acceptance['first_exposure_utc']
+        audit = acceptance['independence_audit_evidence_id']
+        if not isinstance(audit, str) or not audit.strip() or audit in ids:
+            return False
+        parse = lambda value: datetime.fromisoformat(value.replace('Z', '+00:00'))
+        c, a, d, e = map(parse, (chat['discovered_utc'], auto['discovered_utc'],
+                                acceptance['discovered_utc'], boundary))
+        return c < e and a < e and e <= d
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
