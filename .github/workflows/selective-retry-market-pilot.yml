@@ -36,6 +36,7 @@ jobs:
       - name: Run isolated public discovery
         env:
           US_BATCH_AUDIT_DIR: pilot-output/batch-attempts
+          US_PARTIAL_FOLLOWUP: 'true'
         run: |
           mkdir -p pilot-output reports
           python - <<'PY'
