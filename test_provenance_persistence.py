@@ -31,5 +31,21 @@ class ProvenancePersistence(unittest.TestCase):
                          'CHATGPT + DIPSAUS')
         self.assertEqual(label({}, 'TEST', 'MANUAL-RECOVERY'), 'HANDMATIGE VOLGLIJST')
 
+    def test_independent_evidence_roundtrip(self):
+        ledger = {}
+        for group in ('B', 'C'):
+            register(ledger, symbol='TEST', group=group,
+                     discovered_utc='2025-01-01T10:00:00Z', quote=50,
+                     evidence_id='synthetic-' + group, independent=True)
+        register(ledger, symbol='TEST', group='D',
+                 discovered_utc='2025-01-01T10:02:00Z', quote=51,
+                 evidence_id='synthetic-acceptance',
+                 first_exposure_utc='2025-01-01T10:01:00Z',
+                 independence_audit_evidence_id='synthetic-audit')
+        restored = merge_ledgers({}, json.loads(json.dumps(ledger)))
+        self.assertEqual(restored, ledger)
+        self.assertEqual(label(restored, 'TEST', 'AUTO-US-DISCOVERY'),
+                         'DUBBELE ONTDEKKING')
+
 if __name__ == '__main__':
     unittest.main()
