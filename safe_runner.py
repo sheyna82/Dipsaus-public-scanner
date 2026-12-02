@@ -518,6 +518,10 @@ def main():
                 from europe_partial_registry import reconcile
                 state['eu_partial_research_registry'] = reconcile(
                     state.get('eu_partial_research_registry', {}), partial)
+                from europe_partial_registry import recheck_financial
+                recheck_financial(state['eu_partial_research_registry'],
+                    state.get(EVIDENCE_STATE_KEY), now=datetime.now(timezone.utc),
+                    reviewer_pin=os.environ.get(REVIEWER_PIN_ENV), positions=positions)
                 store.save(state)
         for script in ('europe_raw_source_comparison.py', 'europe_independent_supplement.py',
                        'europe_swing_research.py', 'europe_intraday_confirmation.py',
