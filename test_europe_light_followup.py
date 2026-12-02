@@ -24,3 +24,17 @@ class LightFollowupTests(unittest.TestCase):
             def fetch(s,*args):
                 return {"symbol":s,"currency":currency}, [{"time":(datetime.now(timezone.utc)+timedelta(seconds=seconds)).isoformat(),"close":10}]
             self.assertEqual(refresh(registry,{},fetcher=fetch)["A"]["status"],"DATA_BLOCKED")
+
+    def test_real_financial_gate_and_retention(self):
+        from europe_light_followup import review_observations
+        now=datetime.now(timezone.utc)
+        registry={"A":{"status":"WATCH","latest":{"currency":"EUR"}}}
+        obs={"A":{"status":"PROVIDER_FRESH_RESEARCH","structure_observation":{
+            "status":"RECOVERY_OBSERVED","bar_utc":(now-timedelta(seconds=90)).isoformat()}}}
+        review_observations(registry,obs,{},now=now)
+        self.assertEqual(registry["A"]["light_financial_review"]["status"],"DATA_BLOCKED")
+        self.assertEqual(registry["A"]["status"],"WATCH")
+        self.assertFalse(registry["A"]["trade_ready"])
+        review_observations(registry,obs,{},now=now+timedelta(minutes=5))
+        self.assertEqual(registry["A"]["light_financial_review"]["reason"],"CURRENT_PROVIDER_STRUCTURE_UNVERIFIED")
+        self.assertIn("A",registry)
