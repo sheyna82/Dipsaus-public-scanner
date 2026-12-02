@@ -502,7 +502,23 @@ def main():
         # Do not continue from an inherited OHLCV artifact when the current
         # provider refresh fails its coverage/freshness gate. A successful
         # downstream report must be based on a successful same-run refresh.
-        run('europe_ohlcv_pilot.py')
+        # Isolated research registry survives independent scanner invocations.
+        # Never publish a partial report as the canonical EU execution handoff.
+        partial_path = Path('reports/europe_partial_discovery.json')
+        registry_path = Path('reports/europe_partial_registry.json')
+        partial_path.unlink(missing_ok=True)
+        registry_path.unlink(missing_ok=True)
+        registry_path.parent.mkdir(parents=True, exist_ok=True)
+        registry_path.write_text(json.dumps(state.get('eu_partial_research_registry', {})))
+        try:
+            run('europe_ohlcv_pilot.py')
+        finally:
+            if partial_path.is_file():
+                partial = json.loads(partial_path.read_text())
+                from europe_partial_registry import reconcile
+                state['eu_partial_research_registry'] = reconcile(
+                    state.get('eu_partial_research_registry', {}), partial)
+                store.save(state)
         for script in ('europe_raw_source_comparison.py', 'europe_independent_supplement.py',
                        'europe_swing_research.py', 'europe_intraday_confirmation.py',
                        'europe_quote_execution_audit.py', 'europe_combined_recovery_report.py'):
