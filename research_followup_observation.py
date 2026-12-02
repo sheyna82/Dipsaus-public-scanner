@@ -1,0 +1,35 @@
+"""Public research only; provider bars are not executable broker quotes."""
+import json, sys, math
+from datetime import datetime, timezone
+from pathlib import Path
+from us_momentum_recovery_discovery import chart
+
+def main():
+    source, output = map(Path, sys.argv[1:3])
+    first = json.loads(source.read_text())
+    rows = []
+    for c in first["candidates"]:
+        symbol = c["symbol"]
+        discovered = datetime.fromisoformat(c["discovered_utc"])
+        row = {"symbol": symbol, "discovered_utc": discovered.isoformat(),
+               "reference_price_usd": c["reference_price_usd"],
+               "source_observation": source.name, "execution_ready": False}
+        try:
+            bars = chart(symbol, "5d", "5m")
+            now = datetime.now(timezone.utc)
+            valid = [b for b in bars if b["ts"] is not None and discovered.timestamp() <= b["ts"] <= now.timestamp()-300]
+            if not valid:
+                row["status"] = "NO_COMPLETED_POST_DISCOVERY_BAR"
+            else:
+                last = max(valid, key=lambda b:b["ts"])
+                row.update(status="PROVIDER_BAR_ONLY", bar_start_utc=datetime.fromtimestamp(last["ts"],timezone.utc).isoformat(),
+                           bar_close_usd=last["close"], bar_age_seconds=now.timestamp()-last["ts"]-300,
+                           change_from_reference_pct=100*(last["close"]/c["reference_price_usd"]-1))
+        except Exception as exc:
+            row.update(status="PROVIDER_ERROR", error=type(exc).__name__)
+        row["observed_utc"] = datetime.now(timezone.utc).isoformat()
+        rows.append(row)
+    output.parent.mkdir(parents=True,exist_ok=True)
+    output.write_text(json.dumps({"source":source.name,"rows":rows},indent=2,allow_nan=False))
+if __name__ == "__main__":
+    main()
