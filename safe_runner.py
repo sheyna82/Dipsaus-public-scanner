@@ -335,24 +335,28 @@ def main():
             active_exits = [row for row in exits['rows'] if row.get('symbol') in active_exit_symbols]
             # Evaluate live observations before slower optional research requests.
             notify(store, state, [row for row in entries['rows'] if row.get('market') == 'US'], active_exits)
-        # Read EU state without writing to its independently owned registry.
-        # This is a research-only financial snapshot, not fresh market discovery.
-        from europe_partial_registry import recheck_financial
-        from copy import deepcopy
-        eu_snapshot = PrivateStore('eu').load()
-        eu_registry = deepcopy(eu_snapshot.get('eu_partial_research_registry') or {})
-        eu_positions = read_report(profit_path).get('positions') if profit_path.exists() else None
-        eu_now = datetime.now(timezone.utc)
-        recheck_financial(eu_registry, eu_snapshot.get(EVIDENCE_STATE_KEY),
-                          now=eu_now, reviewer_pin=os.environ.get(REVIEWER_PIN_ENV),
-                          positions=eu_positions)
-        state['latest_eu_partial_prealert_review'] = {
-            'generated_utc': eu_now.isoformat(), 'research_only': True,
-            'registry': eu_registry, 'order_placement_enabled': False,
-        }
-        from europe_light_followup import refresh
-        state['latest_eu_light_observations'] = refresh(
-            eu_registry, state.get('latest_eu_light_observations'))
+        try:
+            # Read EU state without writing to its independently owned registry.
+            # This is a research-only financial snapshot, not fresh market discovery.
+            from europe_partial_registry import recheck_financial
+            from copy import deepcopy
+            eu_snapshot = PrivateStore('eu').load()
+            eu_registry = deepcopy(eu_snapshot.get('eu_partial_research_registry') or {})
+            eu_positions = read_report(profit_path).get('positions') if profit_path.exists() else None
+            eu_now = datetime.now(timezone.utc)
+            recheck_financial(eu_registry, eu_snapshot.get(EVIDENCE_STATE_KEY),
+                              now=eu_now, reviewer_pin=os.environ.get(REVIEWER_PIN_ENV),
+                              positions=eu_positions)
+            state['latest_eu_partial_prealert_review'] = {
+                'generated_utc': eu_now.isoformat(), 'research_only': True,
+                'registry': eu_registry, 'order_placement_enabled': False,
+            }
+            from europe_light_followup import refresh
+            state['latest_eu_light_observations'] = refresh(
+                eu_registry, state.get('latest_eu_light_observations'), limit=len(eu_registry))
+        except Exception as exc:
+            state['latest_eu_partial_prealert_review'] = {'research_only': True, 'status': 'DATA_BLOCKED', 'reason': type(exc).__name__, 'order_placement_enabled': False}
+            print('EU_LIGHT_RESEARCH_BLOCKED:', type(exc).__name__, flush=True)
         # Shadow-only: connect only verified, time-stamped PRE-ALERT evidence.
         # Unconnected research gates remain UNKNOWN; never authorize notifications.
         from dipsaus_unified_research import evaluate as evaluate_unified_research
