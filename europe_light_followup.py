@@ -41,3 +41,24 @@ def refresh(registry, previous, *, limit=8, fetcher=fetch):
     with ThreadPoolExecutor(max_workers=4) as pool:
         result.update(pool.map(observe, selected))
     return result
+
+def review_observations(registry, observations, evidence, *, now, reviewer_pin=None, positions=None):
+    """Current provider structure is attention only; financial inputs remain independently attested."""
+    from eu_entry_net import evaluate_entry
+    evidence = evidence if isinstance(evidence, dict) else {}
+    for symbol, item in registry.items():
+        obs = observations.get(symbol, {})
+        structure = obs.get("structure_observation", {})
+        try:
+            age = (now-datetime.fromisoformat(structure["bar_utc"])).total_seconds()
+        except (KeyError, TypeError, ValueError):
+            age = -1
+        if item["status"] == "WATCH" and obs.get("status") == "PROVIDER_FRESH_RESEARCH" and 60 <= age <= 120 and structure.get("status") == "RECOVERY_OBSERVED":
+            financial = evaluate_entry(symbol,item["latest"].get("currency"),evidence.get(symbol),
+                                       now=now,reviewer_pin=reviewer_pin,positions=positions)
+        else:
+            financial = {"status":"DATA_BLOCKED","reason":"CURRENT_PROVIDER_STRUCTURE_UNVERIFIED"}
+        item["light_financial_review"] = financial
+        item["light_financial_checked_utc"] = now.isoformat()
+        item["trade_ready"] = item["execution_ready"] = item["phone_notification_eligible"] = item["order_placement_enabled"] = False
+    return registry
