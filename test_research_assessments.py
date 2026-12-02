@@ -1,11 +1,11 @@
 import unittest
 from datetime import datetime, timezone, timedelta
 from research_assessments import record_assessment
-from test_research_net_execution import NetExecutionTests
+import test_research_net_execution as fixtures
 
 class AssessmentTests(unittest.TestCase):
     def setUp(self):
-        fixture = NetExecutionTests()
+        fixture = fixtures.NetExecutionTests()
         fixture.setUp()
         self.now, self.e = fixture.now, fixture.e
         self.discoveries = {'SYNTHETIC': {g: {'discovered_utc': (self.now-timedelta(minutes=1)).isoformat()} for g in 'ABCD'}}
