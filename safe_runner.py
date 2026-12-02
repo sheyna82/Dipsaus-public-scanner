@@ -485,7 +485,7 @@ def main():
                              discovered_utc=report['generated_utc'],
                              quote=row.get('historical_close_usd'),
                              evidence_id='handoff-reference-price:' + digest + ':' + symbol,
-                             independent=False)
+                             quote_kind='historical_close', independent=False)
                 except (ValueError, KeyError, TypeError):
                     continue
         state['latest_us_reports'] = {p.name: json.loads(p.read_text()) for p in Path('reports/us_batch_runs').glob('*.json')}
