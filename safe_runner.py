@@ -214,6 +214,25 @@ def main():
         sync_private_notification_gate(store)
         if args.mode == 'prealert':
             sync_private_supplemental_watchlist(store)
+            # Only explicitly evidenced candidates qualify for collaboration.
+            from discovery_provenance import register_chatgpt_candidate
+            cfg = json.loads(Path('config/manual_recovery_triggers_supplemental.json').read_text())
+            ledger = state.get('discovery_provenance', {})
+            for symbol, candidate in cfg.get('candidates', {}).items():
+                evidence = candidate.get('chatgpt_discovery')
+                if not isinstance(evidence, dict):
+                    continue
+                try:
+                    ledger = register_chatgpt_candidate(
+                        ledger, symbol=symbol,
+                        discovered_utc=evidence['discovered_utc'],
+                        quote=evidence['quote'],
+                        evidence_id=evidence['evidence_id'],
+                        accepted_utc=evidence['accepted_utc'],
+                        acceptance_evidence_id=evidence['acceptance_evidence_id'])
+                except (KeyError, ValueError, TypeError):
+                    continue
+            state['discovery_provenance'] = ledger
     if args.mode == 'prealert' and args.live:
         print('SAFE_STAGE: canonical_positions', flush=True)
         sync_canonical_positions(store, Path('config/profit_exit_watch.json'))
