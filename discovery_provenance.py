@@ -26,7 +26,7 @@ def label(ledger, symbol, route):
     auto = any(rows.get(g,{}).get('independent') is True for g in ('A','B'))
     if chat.get('independent') is True and auto:
         return 'DUBBELE ONTDEKKING'
-    if route == 'MANUAL-RECOVERY' and chat.get('independent') is True and 'D' in rows:
+    if route == 'MANUAL-RECOVERY' and chat.get('evidence_id') and rows.get('D', {}).get('evidence_id'):
         return 'CHATGPT + DIPSAUS'
     return {'MANUAL-RECOVERY':'HANDMATIGE VOLGLIJST','AUTO-US-DISCOVERY':'DIPSAUS AUTO'}.get(route,'HERKOMST ONBEKEND')
 
