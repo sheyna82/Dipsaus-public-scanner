@@ -13,7 +13,7 @@ from private_notifications import confirmed_ledger_record, notify, notify_eu_res
 from eu_entry_net import EVIDENCE_STATE_KEY, REVIEWER_PIN_ENV, assess_report
 
 
-def run(script, *, timeout=1500, **extra):
+def run(script, *, timeout=1500, on_checkpoint=None, **extra):
     env = dict(os.environ, **{k: str(v) for k, v in extra.items()})
     # Suppress stdout, stderr and tracebacks containing holdings, API URLs or contact data.
     if script == "europe_ohlcv_pilot.py":
@@ -34,6 +34,25 @@ def run(script, *, timeout=1500, **extra):
             returncode = process.wait(timeout=timeout)
         if returncode:
             raise RuntimeError('SCANNER_STEP_FAILED: ' + script)
+        return
+    elif on_checkpoint is not None:
+        import time
+        deadline = time.monotonic() + timeout
+        with subprocess.Popen([sys.executable, script], env=env,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
+            try:
+                while process.poll() is None:
+                    on_checkpoint()
+                    if time.monotonic() >= deadline:
+                        raise subprocess.TimeoutExpired(script, timeout)
+                    time.sleep(1)
+                on_checkpoint()
+                if process.returncode:
+                    raise RuntimeError('SCANNER_STEP_FAILED: ' + script)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
         return
     else:
         result = subprocess.run([sys.executable, script], env=env,
@@ -253,11 +272,42 @@ def run_us_recovery(store, state):
             batch_output.unlink(missing_ok=True)
             partial_path = Path('reports') / ('us_partial_discovery_%02d.json' % batch)
             partial_path.unlink(missing_ok=True)
+            def ingest_partial():
+                # Keep partial historical observations separate from canonical alert routes.
+                snapshot = read_report(partial_path)
+                if (snapshot.get('status') == 'PARTIAL_DISCOVERY_RESEARCH_ONLY'
+                        and snapshot.get('batch_index') == batch
+                        and snapshot.get('trade_ready') is False
+                        and snapshot.get('order_placement_enabled') is False
+                        and isinstance(snapshot.get('completed_symbols'), list)
+                        and isinstance(snapshot.get('sample_symbols'), list)
+                        and isinstance(snapshot.get('candidates'), list)
+                        and isinstance(snapshot.get('checkpoint_utc'), str)
+                        and all(isinstance(x, str) for x in snapshot['completed_symbols'] + snapshot['sample_symbols'])
+                        and set(snapshot['completed_symbols']).issubset(snapshot['sample_symbols'])):
+                    registry = dict(state.get('us_partial_discovery_registry') or {})
+                    screened = set(snapshot['completed_symbols'])
+                    for candidate in snapshot['candidates']:
+                        if not isinstance(candidate, dict) or not isinstance(candidate.get('symbol'), str) or candidate['symbol'] not in screened:
+                            continue
+                        symbol = candidate['symbol']
+                        old = registry.get(symbol, {})
+                        stamp = snapshot['checkpoint_utc']
+                        if stamp <= old.get('last_checkpoint_utc', ''):
+                            continue
+                        registry[symbol] = {'first_seen_utc': old.get('first_seen_utc', stamp),
+                            'last_checkpoint_utc': stamp, 'candidate': candidate,
+                            'status': 'WATCH_RESEARCH_ONLY', 'trade_ready': False,
+                            'execution_ready': False, 'phone_notification_eligible': False,
+                            'order_placement_enabled': False}
+                    if registry != state.get('us_partial_discovery_registry'):
+                        state['us_partial_discovery_registry'] = registry
+                        store.save(state)
             report = {}
             try:
                 subset = retry_symbols.get(str(batch))
                 options = {'US_RETRY_SYMBOLS': json.dumps(subset)} if subset else {}
-                run('us_recovery_pilot.py', timeout=140, US_BATCH=batch, **options)
+                run('us_recovery_pilot.py', timeout=140, on_checkpoint=ingest_partial, US_BATCH=batch, **options)
                 report = read_report(batch_output)
             except (RuntimeError, subprocess.TimeoutExpired, ValueError, OSError):
                 # A producer can finish enough symbols to report before an
@@ -265,34 +315,7 @@ def run_us_recovery(store, state):
                 report = read_report(batch_output)
             valid = (type(report.get('batch_index')) is int and report['batch_index'] == batch
                      and isinstance(report.get('deep_dive_queue'), list))
-            # Keep partial historical observations separate from canonical alert routes.
-            snapshot = read_report(partial_path)
-            if (snapshot.get('status') == 'PARTIAL_DISCOVERY_RESEARCH_ONLY'
-                    and snapshot.get('batch_index') == batch
-                    and snapshot.get('trade_ready') is False
-                    and snapshot.get('order_placement_enabled') is False
-                    and isinstance(snapshot.get('completed_symbols'), list)
-                    and isinstance(snapshot.get('sample_symbols'), list)
-                    and isinstance(snapshot.get('candidates'), list)
-                    and isinstance(snapshot.get('checkpoint_utc'), str)
-                    and all(isinstance(x, str) for x in snapshot['completed_symbols'] + snapshot['sample_symbols'])
-                    and set(snapshot['completed_symbols']).issubset(snapshot['sample_symbols'])):
-                registry = dict(state.get('us_partial_discovery_registry') or {})
-                screened = set(snapshot['completed_symbols'])
-                for candidate in snapshot['candidates']:
-                    if not isinstance(candidate, dict) or not isinstance(candidate.get('symbol'), str) or candidate['symbol'] not in screened:
-                        continue
-                    symbol = candidate['symbol']
-                    old = registry.get(symbol, {})
-                    stamp = snapshot['checkpoint_utc']
-                    if stamp <= old.get('last_checkpoint_utc', ''):
-                        continue
-                    registry[symbol] = {'first_seen_utc': old.get('first_seen_utc', stamp),
-                        'last_checkpoint_utc': stamp, 'candidate': candidate,
-                        'status': 'WATCH_RESEARCH_ONLY', 'trade_ready': False,
-                        'execution_ready': False, 'phone_notification_eligible': False,
-                        'order_placement_enabled': False}
-                state['us_partial_discovery_registry'] = registry
+            ingest_partial()
             # Opt-in isolated audit: retain every attempt, including missing reports.
             audit_dir = os.environ.get('US_BATCH_AUDIT_DIR')
             if audit_dir:
