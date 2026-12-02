@@ -23,7 +23,11 @@ def main():
             else:
                 last = max(valid, key=lambda b:b["ts"])
                 row.update(status="PROVIDER_BAR_ONLY", bar_start_utc=datetime.fromtimestamp(last["ts"],timezone.utc).isoformat(),
-                           bar_close_usd=last["close"], bar_age_seconds=now.timestamp()-last["ts"]-300,
+                           bar_close_usd=last["close"], completed_bar_count=len(valid),
+                           observed_high_usd=max(b["high"] for b in valid),
+                           observed_low_usd=min(b["low"] for b in valid),
+                           window_first_bar_utc=datetime.fromtimestamp(min(b["ts"] for b in valid),timezone.utc).isoformat(),
+                           bar_age_seconds=now.timestamp()-last["ts"]-300,
                            change_from_reference_pct=100*(last["close"]/c["reference_price_usd"]-1))
         except Exception as exc:
             row.update(status="PROVIDER_ERROR", error=type(exc).__name__)
