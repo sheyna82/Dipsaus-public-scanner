@@ -34,15 +34,14 @@ jobs:
           assert registry
           (out/"registry.json").write_text(json.dumps(registry))
           state={}
-          for n in range(1,(len(registry)+7)//8+1):
+          for n in range(1,4):
               started=time.monotonic()
-              previous=state
-              state=refresh(registry,state)
-              changed=[s for s in state if state[s]!=previous.get(s)]
-              assert len(changed)<=8
+              state=refresh(registry,state,limit=len(registry))
+              assert set(state)==set(registry)
               assert all(not row[k] for row in state.values() for k in ("trade_ready","execution_ready","order_placement_enabled","phone_notification_eligible"))
               (out/f"round-{n}.json").write_text(json.dumps(state))
-              print("round",n,"tracked",len(registry),"observed",len(state),"changed",len(changed),"seconds",round(time.monotonic()-started,2),"statuses",dict(Counter(state[s]["status"] for s in changed)),flush=True)
+              print("full_round",n,"tracked",len(registry),"observed",len(state),"seconds",round(time.monotonic()-started,2),"statuses",dict(Counter(row["status"] for row in state.values())),flush=True)
+              if n<3: time.sleep(max(0,300-(time.monotonic()-started)))
           assert set(state)==set(registry)
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
