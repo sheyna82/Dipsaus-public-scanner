@@ -100,7 +100,7 @@ def intraday_structure(rows):
 
 def main():
     now=datetime.now(timezone.utc); candidates=[]; failures={}
-    audit={"universe_total":0,"missing_price_or_cap_after_probe":0,"below_price_or_cap":0,"insufficient_daily_history":0,"outside_recovery_or_liquidity_gate":0,"discovery_gate_rejected":0,"qualified":0}
+    audit={"universe_total":0,"missing_price_or_cap_after_probe":0,"below_price_or_cap":0,"insufficient_daily_history":0,"outside_recovery_or_liquidity_gate":0,"discovery_gate_rejected":0,"qualified":0,"quick_probe_rejected":0,"processing_error":0}
     for q in universe():
         audit["universe_total"]+=1
         symbol=q.get("symbol"); price=q.get("regularMarketPrice"); change=q.get("regularMarketChangePercent"); cap=q.get("marketCap")
@@ -115,7 +115,9 @@ def main():
                 if price and highs and vols:
                     quick_dd=(min(closes[-20:])/max(highs)-1)*100 if closes else 0
                     quick_turn=price*(sum(vols[-20:])/max(1,len(vols[-20:])))
-                    if quick_dd>-6 or quick_turn<35_000_000: continue
+                    if quick_dd>-6 or quick_turn<35_000_000:
+                        audit["quick_probe_rejected"]+=1
+                        continue
             except Exception:
                 pass
         if not isinstance(price,(int,float)) or not isinstance(cap,(int,float)):
@@ -156,13 +158,15 @@ def main():
               "intraday_structure":intra,"route":"BOTTOM-HIGHER-LOW-RECLAIM",
               "execution_ready":False,
               "requires":["fresh broker structure","structural invalidation","company/news/event clearance","resistance map","DYNAMIC SIZING MONEY gate","R/R >= 2","portfolio fit","no chase"]})
-        except Exception as exc: failures[symbol]=type(exc).__name__
+        except Exception as exc:
+            audit["processing_error"]+=1
+            failures[symbol]=type(exc).__name__
     candidates.sort(key=lambda x:(not x["structure_quality_pass"],not x["early_recovery_observed"],-(x.get("day_change_pct") or 0),x["symbol"]))
     out={"started_utc":now.isoformat(),"generated_utc":datetime.now(timezone.utc).isoformat(),"scope":"broad liquid US recovery discovery; structure recognition separated from execution; never automatic buy",
          "source":"Nasdaq Trader official Nasdaq + other-listed universe; Yahoo chart data for price/history/intraday; Yahoo ranked lists enrichment only",
          "coverage_audit":audit,
          "candidate_count":len(candidates),"structure_count":sum(x["structure_quality_pass"] for x in candidates),
-         "candidates":candidates[:30],"failures":failures}
+         "candidates":candidates,"coverage_unaccounted":audit["universe_total"]-sum(v for k,v in audit.items() if k!="universe_total"),"failures":failures}
     OUT.parent.mkdir(exist_ok=True); OUT.write_text(json.dumps(out,indent=2)); print(json.dumps(out,indent=2))
 if __name__=="__main__": main()
 
