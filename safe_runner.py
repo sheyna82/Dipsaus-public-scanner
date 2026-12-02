@@ -225,7 +225,15 @@ def main():
         store.require_exclusive_sender()
     if args.mode == 'prealert':
         print('SAFE_STAGE: us_routes_state', flush=True)
-    routes = PrivateStore('us').load().get('us_routes') if args.mode == 'prealert' else state.get('us_routes')
+    if args.mode == 'prealert':
+        from discovery_provenance import merge_ledgers
+        us_state = PrivateStore('us').load()
+        routes = us_state.get('us_routes')
+        state['discovery_provenance'] = merge_ledgers(
+            state.get('discovery_provenance', {}),
+            us_state.get('discovery_provenance', {}))
+    else:
+        routes = state.get('us_routes')
     if routes is not None:
         Path('config/us_live_trigger_routes.json').write_text(json.dumps(routes))
     if args.mode == 'prealert':
