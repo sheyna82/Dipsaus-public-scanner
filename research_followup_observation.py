@@ -15,7 +15,7 @@ def main():
                "reference_price_usd": c["reference_price_usd"],
                "source_observation": source.name, "execution_ready": False}
         try:
-            bars = chart(symbol, "5d", "5m")
+            bars = chart(symbol, "1mo", "5m")
             now = datetime.now(timezone.utc)
             valid = [b for b in bars if b["ts"] is not None and discovered.timestamp() <= b["ts"] <= now.timestamp()-300]
             if not valid:
@@ -32,6 +32,8 @@ def main():
         except Exception as exc:
             row.update(status="PROVIDER_ERROR", error=type(exc).__name__)
         row["observed_utc"] = datetime.now(timezone.utc).isoformat()
+        row["reference_quote_utc"] = c.get("reference_quote_utc")
+        row["freshness_status"] = ("UNKNOWN" if "bar_age_seconds" not in row else "FRESH" if 0 <= row["bar_age_seconds"] <= 900 else "STALE")
         rows.append(row)
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps({"source":source.name,"rows":rows},indent=2,allow_nan=False))
