@@ -351,9 +351,12 @@ def main():
                 'generated_utc': eu_now.isoformat(), 'research_only': True,
                 'registry': eu_registry, 'order_placement_enabled': False,
             }
-            from europe_light_followup import refresh
+            from europe_light_followup import refresh, review_observations
             state['latest_eu_light_observations'] = refresh(
                 eu_registry, state.get('latest_eu_light_observations'), limit=len(eu_registry))
+            review_observations(eu_registry, state['latest_eu_light_observations'],
+                                eu_snapshot.get(EVIDENCE_STATE_KEY), now=datetime.now(timezone.utc),
+                                reviewer_pin=os.environ.get(REVIEWER_PIN_ENV), positions=eu_positions)
         except Exception as exc:
             state['latest_eu_partial_prealert_review'] = {'research_only': True, 'status': 'DATA_BLOCKED', 'reason': type(exc).__name__, 'order_placement_enabled': False}
             print('EU_LIGHT_RESEARCH_BLOCKED:', type(exc).__name__, flush=True)
