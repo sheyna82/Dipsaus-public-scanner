@@ -39,6 +39,17 @@ def phase(row):
     return 'BOTTOM-RECOVERY'
 
 
+def notification_origin(row):
+    # A manual route is not proof of ChatGPT authorship.
+    if row.get('watch_type') == 'AUTO-US-DISCOVERY':
+        return 'DIPSAUS AUTO'
+    if row.get('watch_type') == 'MANUAL-RECOVERY':
+        return 'HANDMATIGE VOLGLIJST'
+    if row.get('watch_type') == 'PORTFOLIO-REENTRY':
+        return 'DIPSAUS PORTEFEUILLE'
+    return 'HERKOMST ONBEKEND'
+
+
 def reserve_send(store, state, key, record, symbol, body, sender=None):
     """Persist delivery outcomes; never silently treat a failed push as sent.
 
@@ -65,7 +76,7 @@ def reserve_send(store, state, key, record, symbol, body, sender=None):
         else:
             req = urllib.request.Request(
                 'https://ntfy.sh/' + topic, data=body.encode(), method='POST',
-                headers={'Title': 'DIPSAUS - ' + symbol, 'Priority': '5'})
+                headers={'Title': record.get('notification_origin', 'DIPSAUS') + ' - ' + symbol, 'Priority': '5'})
             with urllib.request.urlopen(req, timeout=15) as response:
                 if not 200 <= response.status < 300:
                     raise RuntimeError('NOTIFICATION_DELIVERY_UNCERTAIN')
@@ -104,6 +115,7 @@ def notify(store, state, entries, exits, sender=None):
                             'Controleer DEGIRO bied/laat, eerste weerstand, invalidatie, '
                             'netto EUR150 en netto R/R >=2 na alle kosten, nieuws en portefeuille. '
                             'Geen automatische order.')
+                    record['notification_origin'] = notification_origin(row)
                     reserve_send(store, state, key, record, symbol, body, sender)
             continue
         # Selective early US recovery heads-up: not a money-qualified buy alert.
@@ -130,6 +142,7 @@ def notify(store, state, entries, exits, sender=None):
                         'actuele invalidatie, eerste echte weerstand en verdere herstelzone, '
                         'R/R >=2 en realistische bruto EUR-winst >=150 bij EUR3500; '
                         'nieuws, earnings en portefeuillerisico. Geen automatische order.')
+                record['notification_origin'] = notification_origin(row)
                 reserve_send(store, state, key, record, symbol, body, sender)
         # Research-only early recovery for an existing RENK holding.
         # Never interpret a delayed quote as an executable buy signal.
@@ -148,6 +161,7 @@ def notify(store, state, entries, exits, sender=None):
                         'Sterke opleving vanaf vijfdaagse bodem en positieve dagbeweging. '
                         'Controleer DEGIRO, zelfstandige setup, hogere bodem, volume, '
                         'invalidatie, R/R en bruto EUR-winst. Geen automatische order.')
+                record['notification_origin'] = notification_origin(row)
                 reserve_send(store, state, key, record, 'R3NK.DE', body, sender)
         if not row.get('prealert_trigger_observed'): continue
         # Automatic US discoveries must never bypass the selective phone gate,
@@ -183,6 +197,7 @@ def notify(store, state, entries, exits, sender=None):
                             'nieuwe zelfstandige setup, invalidatie, eerste echte weerstand, '
                             'R/R >=2, realistische EUR-winst >=150, nieuws en earnings. '
                             'Geen automatische order.')
+                    record['notification_origin'] = notification_origin(row)
                     reserve_send(store, state, key, record, 'R3NK.DE', body, sender)
             continue
         if row.get('watch_type') == 'PORTFOLIO-REENTRY' and route not in (
@@ -200,6 +215,7 @@ def notify(store, state, entries, exits, sender=None):
         if market == 'US':
             from dipsaus_breakout_distance import message_context
             body += message_context(row)
+        record['notification_origin'] = notification_origin(row)
         reserve_send(store, state, key, record, symbol, body, sender)
     for row in exits:
         symbol = row.get('symbol', 'UNKNOWN'); key = f'EXIT|{symbol}|STATE'
