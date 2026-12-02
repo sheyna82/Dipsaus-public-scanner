@@ -23,6 +23,15 @@ def refresh(registry, previous, *, limit=8, fetcher=fetch):
             if completed:
                 stamp, bar = max(completed, key=lambda pair: pair[0])
                 age = (now-stamp).total_seconds()
+                recent = sorted([(t,b) for t,b in completed if t<=stamp], key=lambda pair: pair[0])[-6:]
+                contiguous = len(recent)>=4 and all((recent[j][0]-recent[j-1][0]).total_seconds()==60 for j in range(1,len(recent)))
+                if contiguous and all(all(k in b for k in ("low","high","close")) for _,b in recent):
+                    prior = [b for _,b in recent[:-1]]
+                    higher_low = bar["low"] > prior[-1]["low"]
+                    reclaim = bar["close"] > max(b["high"] for b in prior[-3:])
+                    row["structure_observation"] = {"higher_low":higher_low,"range_reclaim":reclaim,
+                        "status":"RECOVERY_OBSERVED" if higher_low and reclaim else "WATCH",
+                        "bar_utc":stamp.isoformat(),"research_only":True}
                 row.update(status="PROVIDER_FRESH_RESEARCH" if age <= 120 else "PROVIDER_DELAYED_RESEARCH",
                            bar=bar, bar_age_seconds=age)
         except Exception as exc:
