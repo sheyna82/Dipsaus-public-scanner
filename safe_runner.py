@@ -317,6 +317,21 @@ def main():
                 if symbol in holdings
             }
             portfolio_path.write_text(json.dumps(portfolio_cfg))
+        # Read EU state without writing to its independently owned registry.
+        # This is a research-only financial snapshot, not fresh market discovery.
+        from europe_partial_registry import recheck_financial
+        from copy import deepcopy
+        eu_snapshot = PrivateStore('eu').load()
+        eu_registry = deepcopy(eu_snapshot.get('eu_partial_research_registry') or {})
+        eu_positions = read_report(profit_path).get('positions') if profit_path.exists() else None
+        eu_now = datetime.now(timezone.utc)
+        recheck_financial(eu_registry, eu_snapshot.get(EVIDENCE_STATE_KEY),
+                          now=eu_now, reviewer_pin=os.environ.get(REVIEWER_PIN_ENV),
+                          positions=eu_positions)
+        state['latest_eu_partial_prealert_review'] = {
+            'generated_utc': eu_now.isoformat(), 'research_only': True,
+            'registry': eu_registry, 'order_placement_enabled': False,
+        }
         print('SAFE_STAGE: watch_scripts', flush=True)
         run('profit_exit_watch.py')
         run('manual_recovery_trigger_watch.py', US_MONITOR_ROUND=state.get('us_monitor_round', 0))
