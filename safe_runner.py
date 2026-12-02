@@ -251,6 +251,8 @@ def run_us_recovery(store, state):
             incomplete.add(batch)
             checkpoint(in_flight=True)  # Persist in-flight work before starting the producer.
             batch_output.unlink(missing_ok=True)
+            partial_path = Path('reports') / ('us_partial_discovery_%02d.json' % batch)
+            partial_path.unlink(missing_ok=True)
             report = {}
             try:
                 subset = retry_symbols.get(str(batch))
@@ -263,6 +265,34 @@ def run_us_recovery(store, state):
                 report = read_report(batch_output)
             valid = (type(report.get('batch_index')) is int and report['batch_index'] == batch
                      and isinstance(report.get('deep_dive_queue'), list))
+            # Keep partial historical observations separate from canonical alert routes.
+            snapshot = read_report(partial_path)
+            if (snapshot.get('status') == 'PARTIAL_DISCOVERY_RESEARCH_ONLY'
+                    and snapshot.get('batch_index') == batch
+                    and snapshot.get('trade_ready') is False
+                    and snapshot.get('order_placement_enabled') is False
+                    and isinstance(snapshot.get('completed_symbols'), list)
+                    and isinstance(snapshot.get('sample_symbols'), list)
+                    and isinstance(snapshot.get('candidates'), list)
+                    and isinstance(snapshot.get('checkpoint_utc'), str)
+                    and all(isinstance(x, str) for x in snapshot['completed_symbols'] + snapshot['sample_symbols'])
+                    and set(snapshot['completed_symbols']).issubset(snapshot['sample_symbols'])):
+                registry = dict(state.get('us_partial_discovery_registry') or {})
+                screened = set(snapshot['completed_symbols'])
+                for candidate in snapshot['candidates']:
+                    if not isinstance(candidate, dict) or not isinstance(candidate.get('symbol'), str) or candidate['symbol'] not in screened:
+                        continue
+                    symbol = candidate['symbol']
+                    old = registry.get(symbol, {})
+                    stamp = snapshot['checkpoint_utc']
+                    if stamp <= old.get('last_checkpoint_utc', ''):
+                        continue
+                    registry[symbol] = {'first_seen_utc': old.get('first_seen_utc', stamp),
+                        'last_checkpoint_utc': stamp, 'candidate': candidate,
+                        'status': 'WATCH_RESEARCH_ONLY', 'trade_ready': False,
+                        'execution_ready': False, 'phone_notification_eligible': False,
+                        'order_placement_enabled': False}
+                state['us_partial_discovery_registry'] = registry
             # Opt-in isolated audit: retain every attempt, including missing reports.
             audit_dir = os.environ.get('US_BATCH_AUDIT_DIR')
             if audit_dir:
