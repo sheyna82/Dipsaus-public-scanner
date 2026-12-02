@@ -39,7 +39,11 @@ def phase(row):
     return 'BOTTOM-RECOVERY'
 
 
-def notification_origin(row):
+def notification_origin(row, state):
+    from discovery_provenance import label
+    ledger = state.get('discovery_provenance', {})
+    if row.get('watch_type') in ('AUTO-US-DISCOVERY', 'MANUAL-RECOVERY'):
+        return label(ledger, row.get('symbol'), row.get('watch_type'))
     # A manual route is not proof of ChatGPT authorship.
     if row.get('watch_type') == 'AUTO-US-DISCOVERY':
         return 'DIPSAUS AUTO'
@@ -115,7 +119,7 @@ def notify(store, state, entries, exits, sender=None):
                             'Controleer DEGIRO bied/laat, eerste weerstand, invalidatie, '
                             'netto EUR150 en netto R/R >=2 na alle kosten, nieuws en portefeuille. '
                             'Geen automatische order.')
-                    record['notification_origin'] = notification_origin(row)
+                    record['notification_origin'] = notification_origin(row, state)
                     reserve_send(store, state, key, record, symbol, body, sender)
             continue
         # Selective early US recovery heads-up: not a money-qualified buy alert.
@@ -142,7 +146,7 @@ def notify(store, state, entries, exits, sender=None):
                         'actuele invalidatie, eerste echte weerstand en verdere herstelzone, '
                         'R/R >=2 en realistische bruto EUR-winst >=150 bij EUR3500; '
                         'nieuws, earnings en portefeuillerisico. Geen automatische order.')
-                record['notification_origin'] = notification_origin(row)
+                record['notification_origin'] = notification_origin(row, state)
                 reserve_send(store, state, key, record, symbol, body, sender)
         # Research-only early recovery for an existing RENK holding.
         # Never interpret a delayed quote as an executable buy signal.
@@ -161,7 +165,7 @@ def notify(store, state, entries, exits, sender=None):
                         'Sterke opleving vanaf vijfdaagse bodem en positieve dagbeweging. '
                         'Controleer DEGIRO, zelfstandige setup, hogere bodem, volume, '
                         'invalidatie, R/R en bruto EUR-winst. Geen automatische order.')
-                record['notification_origin'] = notification_origin(row)
+                record['notification_origin'] = notification_origin(row, state)
                 reserve_send(store, state, key, record, 'R3NK.DE', body, sender)
         if not row.get('prealert_trigger_observed'): continue
         # Automatic US discoveries must never bypass the selective phone gate,
@@ -197,7 +201,7 @@ def notify(store, state, entries, exits, sender=None):
                             'nieuwe zelfstandige setup, invalidatie, eerste echte weerstand, '
                             'R/R >=2, realistische EUR-winst >=150, nieuws en earnings. '
                             'Geen automatische order.')
-                    record['notification_origin'] = notification_origin(row)
+                    record['notification_origin'] = notification_origin(row, state)
                     reserve_send(store, state, key, record, 'R3NK.DE', body, sender)
             continue
         if row.get('watch_type') == 'PORTFOLIO-REENTRY' and route not in (
@@ -215,7 +219,7 @@ def notify(store, state, entries, exits, sender=None):
         if market == 'US':
             from dipsaus_breakout_distance import message_context
             body += message_context(row)
-        record['notification_origin'] = notification_origin(row)
+        record['notification_origin'] = notification_origin(row, state)
         reserve_send(store, state, key, record, symbol, body, sender)
     for row in exits:
         symbol = row.get('symbol', 'UNKNOWN'); key = f'EXIT|{symbol}|STATE'
