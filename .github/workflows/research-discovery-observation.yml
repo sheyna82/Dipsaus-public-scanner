@@ -38,7 +38,7 @@ jobs:
           name: public-discovery-observation
           path: incoming
       - run: |
-          python -c "import json; d=json.load(open('incoming/us_momentum_recovery.json')); assert 'coverage_audit' in d and 'candidates' in d"
+          python -c "import json; d=json.load(open('incoming/us_momentum_recovery.json')); assert d['coverage_unaccounted']==0; assert len(d['candidates'])==d['candidate_count']; assert all(x.get('discovered_utc') and not x.get('execution_ready') for x in d['candidates'])"
           mkdir -p research-data/observations
           mv incoming/us_momentum_recovery.json "research-data/observations/$GITHUB_RUN_ID.json"
           git config user.name "github-actions[bot]"
