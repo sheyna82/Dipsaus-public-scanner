@@ -215,6 +215,26 @@ def main():
             reasons[reason if reason in reasons else "Other"] += 1
     print("EU_OHLCV_RECENT_ERRORS: " + " ".join(k + "=" + str(v) for k,v in reasons.items()), flush=True)
 
+    # Separate research-only sidecar, never the canonical execution handoff.
+    from europe_swing_research import assess
+    excluded = stale_set | unverified_set
+    fresh_records = [record for record in records if record["symbol"] not in excluded]
+    now = datetime.now(timezone.utc)
+    partial_rows = [dict(assess(record, now), trade_ready=False,
+                         execution_ready=False, order_placement_enabled=False,
+                         phone_notification_eligible=False)
+                    for record in fresh_records]
+    partial = {"generated_utc": now.isoformat(), "research_only": True,
+               "attempted": len(results), "fresh_symbols": len(fresh_records),
+               "excluded_symbols": sorted(set(r["symbol"] for r in results) -
+                                          set(r["symbol"] for r in fresh_records)),
+               "candidates": partial_rows, "trade_ready": False,
+               "execution_ready": False, "order_placement_enabled": False}
+    target = OUT / "europe_partial_discovery.json"
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(partial, ensure_ascii=False), encoding="utf-8")
+    temp.replace(target)
+
     if coverage_ratio<0.90:
         raise SystemExit("DATA-BLOCKED: fewer than 90% of symbols produced valid same-run OHLCV")
     if not report["freshness"]["freshness_passed"]:
