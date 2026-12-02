@@ -30,3 +30,17 @@ def persist(report, path):
     temp.write_text(json.dumps(registry, ensure_ascii=False), encoding="utf-8")
     temp.replace(path)
     return registry
+
+def recheck_financial(registry, evidence, *, now, reviewer_pin=None, positions=None):
+    """Research only: never convert historical discovery to an entry signal."""
+    from eu_entry_net import evaluate_entry
+    evidence = evidence if isinstance(evidence, dict) else {}
+    for symbol, item in registry.items():
+        if item["status"] != "WATCH":
+            item["financial_entry"] = {"status":"DATA_BLOCKED","reason":"CURRENT_DISCOVERY_UNVERIFIED"}
+        else:
+            item["financial_entry"] = evaluate_entry(symbol, item["latest"].get("currency"),
+                evidence.get(symbol), now=now, reviewer_pin=reviewer_pin, positions=positions)
+        item["financial_checked_utc"] = now.isoformat()
+        item["trade_ready"] = item["execution_ready"] = item["phone_notification_eligible"] = item["order_placement_enabled"] = False
+    return registry
