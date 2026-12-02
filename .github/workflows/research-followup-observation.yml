@@ -1,0 +1,36 @@
+name: Research followup observation
+on:
+  push:
+    branches: [research/notification-origin-20261202]
+    paths: ['.github/workflows/research-followup-observation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: research-storage-probe
+  cancel-in-progress: false
+jobs:
+  followup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: code
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: research/assessment-data-20261202
+          path: data
+      - run: |
+          source=data/research-data/observations/46965046891.json
+          output=data/research-data/followups/46965046891-$GITHUB_RUN_ID.json
+          python code/research_followup_observation.py "$source" "$output"
+          python -c "import json,sys; a,b=map(lambda p:json.load(open(p)),sys.argv[1:]); assert len(a['candidates'])==len(b['rows']); assert all(not x['execution_ready'] for x in b['rows']); print('Followup rows:',len(b['rows']))" "$source" "$output"
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "research-data/followups/46965046891-$GITHUB_RUN_ID.json"
+          git commit -m "Public followup observation $GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/research/assessment-data-20261202
