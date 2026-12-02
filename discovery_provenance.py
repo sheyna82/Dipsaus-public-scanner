@@ -41,3 +41,17 @@ def merge_ledgers(destination, source):
                 raise ValueError('INVALID_DISCOVERY_IDENTITY')
             register(merged, **row)
     return merged
+
+
+def register_chatgpt_candidate(ledger, *, symbol, discovered_utc, quote,
+                               evidence_id, accepted_utc, acceptance_evidence_id):
+    """Explicit C discovery and D watch acceptance; never infer from a ticker."""
+    from copy import deepcopy
+    updated = deepcopy(ledger)
+    register(updated, symbol=symbol, group='C', discovered_utc=discovered_utc,
+             quote=quote, evidence_id=evidence_id, independent=False)
+    if datetime.fromisoformat(accepted_utc.replace('Z','+00:00')) < datetime.fromisoformat(discovered_utc.replace('Z','+00:00')):
+        raise ValueError('ACCEPTANCE_BEFORE_DISCOVERY')
+    register(updated, symbol=symbol, group='D', discovered_utc=accepted_utc,
+             quote=quote, evidence_id=acceptance_evidence_id, independent=False)
+    return updated
