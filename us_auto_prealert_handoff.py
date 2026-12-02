@@ -17,7 +17,7 @@ for p in sorted(SRC.glob("batch_*.json")):
         eligible=bool(symbol and bottom_count is not None and bottom_count>=3 and weekly_ok and zones and identity!="IDENTITY_MISMATCH")
         blocks=["LIVE-PROVIDER-TRIGGER-ROUTE-NOT-YET-DEFINED","BROKER-BID-ASK-NOT-VERIFIED","DYNAMIC-SIZING-MONEY-GATE-NOT-VERIFIED","FINAL-RR-EVENT-PORTFOLIO-GATES-PENDING"]
         if identity!="NAME_CONSISTENT_UNVERIFIED": blocks.insert(0,"ISSUER-IDENTITY-NOT-YET-CLEARED")
-        rows.append({"symbol":symbol,"name":q.get("name"),"status":"PRE-ALERT" if eligible else "RESEARCH-ONLY","auto_promoted":eligible,"discovery_lane":"DEEP-RECOVERY","source":"current US recovery sweep","last_bar_date":q.get("last_bar_date"),"historical_close_usd":last,"bottom_signal_count":bottom_count,"space_to_first_overhead_pct":tri.get("space_to_first_overhead_pct"),"weekly_structure_support":weekly_ok,"identity_status":identity,"profile_status":profile,"historical_invalidation_reference_usd":invalidation,"historical_overhead_zones":zones[:3],"execution_ready":False,"execution_blocks":blocks})
+        rows.append({"discovered_utc":q.get("discovered_utc"),"source_report_utc":report.get("generated_utc"),"quote_kind":"historical_close","symbol":symbol,"name":q.get("name"),"status":"PRE-ALERT" if eligible else "RESEARCH-ONLY","auto_promoted":eligible,"discovery_lane":"DEEP-RECOVERY","source":"current US recovery sweep","last_bar_date":q.get("last_bar_date"),"historical_close_usd":last,"bottom_signal_count":bottom_count,"space_to_first_overhead_pct":tri.get("space_to_first_overhead_pct"),"weekly_structure_support":weekly_ok,"identity_status":identity,"profile_status":profile,"historical_invalidation_reference_usd":invalidation,"historical_overhead_zones":zones[:3],"execution_ready":False,"execution_blocks":blocks})
         if symbol: seen.add(symbol)
 if MOM.exists():
     try: mom=json.loads(MOM.read_text())
@@ -26,7 +26,7 @@ if MOM.exists():
         s=c.get("symbol")
         if not s or s in seen: continue
         ref=c.get("reference_price_usd"); structural=bool(c.get("structure_quality_pass"))
-        rows.append({"symbol":s,"name":c.get("name"),"status":"STRUCTURE-RECOGNISED" if structural else c.get("status","DISCOVERY-WATCH"),
+        rows.append({"discovered_utc":c.get("discovered_utc"),"source_report_utc":mom.get("generated_utc"),"quote_kind":"unverified_reference","symbol":s,"name":c.get("name"),"status":"STRUCTURE-RECOGNISED" if structural else c.get("status","DISCOVERY-WATCH"),
           "auto_promoted":True,"structure_quality_pass":structural,"intraday_structure":c.get("intraday_structure"),
           "discovery_lane":"SOLD-OFF-RECOVERY" if c.get("sold_off_recovery_watch") and not structural else "FAST-MOMENTUM-RECOVERY","source":"market-wide official US equity universe recovery lane",
           "historical_close_usd":ref,"early_trigger_reference_usd":ref,"day_change_pct":c.get("day_change_pct"),

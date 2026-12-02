@@ -1,0 +1,48 @@
+name: Research assessment storage
+on:
+  push:
+    branches: [research/notification-origin-20261202]
+    paths: ['.github/workflows/research-assessment-storage.yml']
+permissions:
+  contents: read
+concurrency:
+  group: research-storage-probe
+  cancel-in-progress: false
+jobs:
+  write:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: code
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: research/assessment-data-20261202
+          path: data
+      - run: |
+          python code/research_storage_fixture.py write "data/research-data/probes/$GITHUB_RUN_ID.json"
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "research-data/probes/$GITHUB_RUN_ID.json"
+          git commit -m "Synthetic assessment probe $GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/research/assessment-data-20261202
+  read:
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: code
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: research/assessment-data-20261202
+          path: data
+          persist-credentials: false
+      - run: python code/research_storage_fixture.py read "data/research-data/probes/$GITHUB_RUN_ID.json"

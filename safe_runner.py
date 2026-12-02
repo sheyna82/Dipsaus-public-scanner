@@ -214,6 +214,25 @@ def main():
         sync_private_notification_gate(store)
         if args.mode == 'prealert':
             sync_private_supplemental_watchlist(store)
+            # Only explicitly evidenced candidates qualify for collaboration.
+            from discovery_provenance import register_chatgpt_candidate
+            cfg = json.loads(Path('config/manual_recovery_triggers_supplemental.json').read_text())
+            ledger = state.get('discovery_provenance', {})
+            for symbol, candidate in cfg.get('candidates', {}).items():
+                evidence = candidate.get('chatgpt_discovery')
+                if not isinstance(evidence, dict):
+                    continue
+                try:
+                    ledger = register_chatgpt_candidate(
+                        ledger, symbol=symbol,
+                        discovered_utc=evidence['discovered_utc'],
+                        quote=evidence['quote'],
+                        evidence_id=evidence['evidence_id'],
+                        accepted_utc=evidence['accepted_utc'],
+                        acceptance_evidence_id=evidence['acceptance_evidence_id'])
+                except (KeyError, ValueError, TypeError):
+                    continue
+            state['discovery_provenance'] = ledger
     if args.mode == 'prealert' and args.live:
         print('SAFE_STAGE: canonical_positions', flush=True)
         sync_canonical_positions(store, Path('config/profit_exit_watch.json'))
@@ -225,7 +244,15 @@ def main():
         store.require_exclusive_sender()
     if args.mode == 'prealert':
         print('SAFE_STAGE: us_routes_state', flush=True)
-    routes = PrivateStore('us').load().get('us_routes') if args.mode == 'prealert' else state.get('us_routes')
+    if args.mode == 'prealert':
+        from discovery_provenance import merge_ledgers
+        us_state = PrivateStore('us').load()
+        routes = us_state.get('us_routes')
+        state['discovery_provenance'] = merge_ledgers(
+            state.get('discovery_provenance', {}),
+            us_state.get('discovery_provenance', {}))
+    else:
+        routes = state.get('us_routes')
     if routes is not None:
         Path('config/us_live_trigger_routes.json').write_text(json.dumps(routes))
     if args.mode == 'prealert':
@@ -440,6 +467,27 @@ def main():
             Path(f'reports/us_batch_runs/batch_{batch}.json').write_bytes(Path('reports/us_recovery_pilot.json').read_bytes())
         run('us_auto_prealert_handoff.py'); run('us_live_trigger_routes.py')
         state['us_routes'] = json.loads(Path('reports/us_live_trigger_routes.json').read_text())
+        # Research attribution is explicit; never infer A/B from a route name.
+        research_group = os.environ.get('DIPSAUS_RESEARCH_GROUP')
+        if research_group in ('A', 'B'):
+            from discovery_provenance import register
+            from hashlib import sha256
+            report_bytes = Path('reports/us_auto_prealert_candidates.json').read_bytes()
+            report = json.loads(report_bytes)
+            digest = sha256(report_bytes).hexdigest()
+            ledger = state.setdefault('discovery_provenance', {})
+            for row in report.get('rows', []):
+                symbol = row.get('symbol')
+                if not symbol or not row.get('auto_promoted') or research_group in ledger.get(symbol, {}):
+                    continue
+                try:
+                    register(ledger, symbol=symbol, group=research_group,
+                             discovered_utc=row.get('discovered_utc') or row.get('source_report_utc') or report['generated_utc'],
+                             quote=row.get('historical_close_usd'),
+                             evidence_id='handoff-reference-price:' + digest + ':' + symbol,
+                             quote_kind=row.get('quote_kind', 'unverified_reference'), independent=False)
+                except (ValueError, KeyError, TypeError):
+                    continue
         state['latest_us_reports'] = {p.name: json.loads(p.read_text()) for p in Path('reports/us_batch_runs').glob('*.json')}
         state['us_last_completed_batches'] = [(start + i) % 21 for i in range(7)]
         state['us_next_batch'] = (start + 7) % 21
