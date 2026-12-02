@@ -2,7 +2,7 @@ name: Selective retry US market pilot — silent retention
 on:
   push:
     branches:
-      - research/us-selective-retry-20261130
+      - research/us-followup-diagnostics-20261202
     paths:
       - '.github/workflows/selective-retry-market-pilot.yml'
 permissions:
@@ -19,6 +19,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.lock
+      - name: Offline regression
+        run: python -m pytest -q
       - name: Wait for US regular session
         run: |
           python - <<'PY'
