@@ -234,6 +234,8 @@ def main():
     temp = target.with_suffix(".tmp")
     temp.write_text(json.dumps(partial, ensure_ascii=False), encoding="utf-8")
     temp.replace(target)
+    from europe_partial_registry import persist
+    persist(partial, OUT / "europe_partial_registry.json")
 
     if coverage_ratio<0.90:
         raise SystemExit("DATA-BLOCKED: fewer than 90% of symbols produced valid same-run OHLCV")
