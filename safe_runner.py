@@ -144,6 +144,28 @@ def sync_private_notification_gate(store):
     Path('config/notification_quality_gate.json').write_text(json.dumps(gate))
 
 
+def sync_private_supplemental_watchlist(store):
+    """Refresh private supplemental watches without exposing symbols or levels."""
+    import base64
+    record = store.request('/contents/config/manual_recovery_triggers_supplemental.json')
+    try:
+        if record.get('encoding') != 'base64':
+            raise ValueError()
+        source = json.loads(base64.b64decode(''.join(record['content'].split()), validate=True))
+        target = Path('config/manual_recovery_triggers_supplemental.json')
+        current = json.loads(target.read_text()) if target.exists() else {'candidates': {}}
+        for cfg in (source, current):
+            if not isinstance(cfg, dict) or not isinstance(cfg.get('candidates'), dict):
+                raise ValueError()
+            if any(not isinstance(k, str) or not k or len(k) > 24 or
+                   not isinstance(v, dict) for k, v in cfg['candidates'].items()):
+                raise ValueError()
+        current['candidates'].update(source['candidates'])
+        target.write_text(json.dumps(current))
+    except (KeyError, TypeError, ValueError, OSError):
+        raise RuntimeError('PRIVATE_SUPPLEMENTAL_WATCH_INVALID') from None
+
+
 def sync_canonical_positions(store, target):
     """Sync private canonical holdings, with safe stage-only error diagnostics."""
     import base64
@@ -190,6 +212,8 @@ def main():
     if args.mode in ('prealert', 'us') and type(store).__module__ == 'private_runtime':
         print('SAFE_STAGE: notification_gate', flush=True)
         sync_private_notification_gate(store)
+        if args.mode == 'prealert':
+            sync_private_supplemental_watchlist(store)
     if args.mode == 'prealert' and args.live:
         print('SAFE_STAGE: canonical_positions', flush=True)
         sync_canonical_positions(store, Path('config/profit_exit_watch.json'))
