@@ -103,12 +103,14 @@ def main():
     audit={"universe_total":0,"missing_price_or_cap_after_probe":0,"below_price_or_cap":0,"insufficient_daily_history":0,"outside_recovery_or_liquidity_gate":0,"discovery_gate_rejected":0,"qualified":0,"quick_probe_rejected":0,"processing_error":0}
     for q in universe():
         audit["universe_total"]+=1
-        symbol=q.get("symbol"); price=q.get("regularMarketPrice"); change=q.get("regularMarketChangePercent"); cap=q.get("marketCap")
+        symbol=q.get("symbol"); price=q.get("regularMarketPrice"); change=q.get("regularMarketChangePercent"); cap=q.get("marketCap"); quote_ts=q.get("regularMarketTime"); quote_source="yahoo_screener"
         if not isinstance(price,(int,float)) or not isinstance(cap,(int,float)):
             try:
                 probe=get_json(CHART+urllib.parse.quote(symbol),{"range":"1mo","interval":"1d"})["chart"]["result"][0]
                 meta=probe.get("meta",{}); price=price if isinstance(price,(int,float)) else meta.get("regularMarketPrice")
                 cap=cap if isinstance(cap,(int,float)) else meta.get("marketCap")
+                if not isinstance(q.get("regularMarketPrice"),(int,float)):
+                    quote_ts=meta.get("regularMarketTime"); quote_source="yahoo_chart_meta"
                 pq=probe.get("indicators",{}).get("quote",[{}])[0]; closes=[x for x in pq.get("close",[]) if isinstance(x,(int,float))]
                 highs=[x for x in pq.get("high",[]) if isinstance(x,(int,float))]
                 vols=[x for x in pq.get("volume",[]) if isinstance(x,(int,float))]
@@ -118,8 +120,8 @@ def main():
                     if quick_dd>-6 or quick_turn<35_000_000:
                         audit["quick_probe_rejected"]+=1
                         continue
-            except Exception:
-                pass
+            except Exception as exc:
+                failures[symbol]="PROBE_"+type(exc).__name__
         if not isinstance(price,(int,float)) or not isinstance(cap,(int,float)):
             audit["missing_price_or_cap_after_probe"]+=1
             continue
@@ -147,7 +149,7 @@ def main():
                 audit["discovery_gate_rejected"]+=1
                 continue
             audit["qualified"]+=1
-            candidates.append({"discovered_utc":datetime.now(timezone.utc).isoformat(),"quote_kind":"unverified_reference","symbol":symbol,"name":q.get("shortName") or q.get("longName"),
+            candidates.append({"discovered_utc":datetime.now(timezone.utc).isoformat(),"quote_kind":"unverified_reference","reference_quote_source":quote_source,"reference_quote_utc":datetime.fromtimestamp(quote_ts,timezone.utc).isoformat() if isinstance(quote_ts,(int,float)) and math.isfinite(quote_ts) and 0<quote_ts<4102444800 else None,"symbol":symbol,"name":q.get("shortName") or q.get("longName"),
               "status":"STRUCTURE-RECOGNISED" if structural else ("EARLY-RECOVERY-RESEARCH" if early else ("SOLD-OFF-RECOVERY-WATCH" if sold_off_watch else "DISCOVERY-WATCH")),
               "sold_off_recovery_watch":sold_off_watch,
               "structure_quality_pass":structural,"early_recovery_observed":early,"reference_price_usd":round(price,3),
