@@ -1,0 +1,48 @@
+name: Research discovery observation
+on:
+  push:
+    branches: [research/notification-origin-20261202]
+    paths: ['.github/workflows/research-discovery-observation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: research-storage-probe
+  cancel-in-progress: false
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python us_momentum_recovery_discovery.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-discovery-observation
+          path: reports/us_momentum_recovery.json
+          if-no-files-found: error
+          retention-days: 7
+  archive:
+    needs: observe
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: research/assessment-data-20261202
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-discovery-observation
+          path: incoming
+      - run: |
+          python -c "import json; d=json.load(open('incoming/us_momentum_recovery.json')); assert 'coverage_audit' in d and 'candidates' in d"
+          mkdir -p research-data/observations
+          mv incoming/us_momentum_recovery.json "research-data/observations/$GITHUB_RUN_ID.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "research-data/observations/$GITHUB_RUN_ID.json"
+          git commit -m "Public discovery observation $GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/research/assessment-data-20261202
