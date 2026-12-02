@@ -35,6 +35,14 @@ if SUPPLEMENTAL_CONFIG.exists():
     cfg.setdefault("candidates",{}).update(extra.get("candidates",{}))
 now=datetime.now(timezone.utc); rows=[]
 for symbol,item in cfg.get("candidates",{}).items():
+    if item.get("monitor_mode") == "ALERT-ONLY-ON-FRESH-INDEPENDENT-HIGHER-LOW-RECLAIM":
+        from manual_recovery_evidence import evaluate
+        try:
+            h=yf.Ticker(symbol).history(period="1d",interval="1m",prepost=False)
+            rows.append(evaluate(symbol,item,h,datetime.now(timezone.utc)))
+        except Exception as exc:
+            rows.append({"symbol":symbol,"watch_type":"MANUAL-RECOVERY","status":"DATA-BLOCKED","error":type(exc).__name__,"execution_ready":False})
+        continue
     try:
         price,ts=latest_quote(symbol)
     except Exception as exc:

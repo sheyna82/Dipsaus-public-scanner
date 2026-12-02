@@ -90,6 +90,22 @@ def reserve_send(store, state, key, record, symbol, body, sender=None):
 def notify(store, state, entries, exits, sender=None):
     store.require_exclusive_sender()
     for row in entries:
+        if row.get('watch_type') == 'MANUAL-RECOVERY':
+            if (row.get('provider_freshness_pass') and row.get('manual_recovery_evidence')
+                    and row.get('higher_low_observed') and row.get('recent_reclaim_observed')):
+                symbol = row.get('symbol')
+                day = datetime.now(timezone.utc).date().isoformat()
+                key = f'MANUAL-RECOVERY|{symbol}|{day}'
+                if symbol and key not in state.setdefault('signals', {}):
+                    record = {'day': day, 'notification_schema_version': 16,
+                              'notified_utc': datetime.now(timezone.utc).isoformat()}
+                    body = (f'{symbol}: VROEG HERSTEL - GEEN instapbevestiging. '
+                            f'Providerkoers: {row.get("provider_quote")}. '
+                            'Controleer DEGIRO bied/laat, eerste weerstand, invalidatie, '
+                            'netto EUR150 en netto R/R >=2 na alle kosten, nieuws en portefeuille. '
+                            'Geen automatische order.')
+                    reserve_send(store, state, key, record, symbol, body, sender)
+            continue
         # Selective early US recovery heads-up: not a money-qualified buy alert.
         # Daily per-symbol dedupe and global cap avoid notification storms.
         if (row.get('watch_type') == 'AUTO-US-DISCOVERY'
