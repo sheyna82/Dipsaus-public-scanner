@@ -29,3 +29,15 @@ def label(ledger, symbol, route):
     if route == 'MANUAL-RECOVERY' and chat.get('independent') is True and 'D' in rows:
         return 'CHATGPT + DIPSAUS'
     return {'MANUAL-RECOVERY':'HANDMATIGE VOLGLIJST','AUTO-US-DISCOVERY':'DIPSAUS AUTO'}.get(route,'HERKOMST ONBEKEND')
+
+
+def merge_ledgers(destination, source):
+    """Merge immutable discovery records without modifying either input."""
+    from copy import deepcopy
+    merged = deepcopy(destination)
+    for symbol, groups in source.items():
+        for group, row in groups.items():
+            if row.get('symbol') != symbol or row.get('group') != group:
+                raise ValueError('INVALID_DISCOVERY_IDENTITY')
+            register(merged, **row)
+    return merged
