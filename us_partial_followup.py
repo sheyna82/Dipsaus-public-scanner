@@ -1,6 +1,8 @@
 """Independent research-only monitoring; never creates notification routes."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from urllib.error import HTTPError, URLError
+from time import sleep
 from us_yahoo_bars import fetch_minute_snapshot, require_current_daily_history
 from us_intraday_recovery import intraday_structure
 
@@ -21,7 +23,16 @@ def refresh(registry, previous, *, limit=8, fetcher=fetch_minute_snapshot):
         row = dict(status="DATA_BLOCKED", trade_ready=False, execution_ready=False,
                    phone_notification_eligible=False, order_placement_enabled=False)
         try:
-            snapshot = fetcher(symbol)
+            for attempt in range(2):
+                row["attempts"] = attempt + 1
+                try:
+                    snapshot = fetcher(symbol)
+                    break
+                except (TimeoutError, URLError) as exc:
+                    transient = not isinstance(exc, HTTPError) or exc.code in (408, 429, 500, 502, 503, 504)
+                    if attempt or not transient:
+                        raise
+                    sleep(1)
             if snapshot["symbol"] != symbol:
                 raise ValueError("SYMBOL_MISMATCH")
             row["bar"] = snapshot["latest_completed_bar"]
@@ -33,6 +44,9 @@ def refresh(registry, previous, *, limit=8, fetcher=fetch_minute_snapshot):
                 row["status"] = "STALE_PROVIDER"
         except Exception as exc:
             row["reason"] = type(exc).__name__
+            row["reason_detail"] = str(exc)[:240] if isinstance(exc, ValueError) else type(exc).__name__
+            if isinstance(exc, HTTPError):
+                row["http_status"] = exc.code
         row["checked_utc"] = datetime.now(timezone.utc).isoformat()
         return symbol, row
     with ThreadPoolExecutor(max_workers=4) as pool:
