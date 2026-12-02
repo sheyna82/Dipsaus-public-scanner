@@ -448,6 +448,27 @@ def main():
             Path(f'reports/us_batch_runs/batch_{batch}.json').write_bytes(Path('reports/us_recovery_pilot.json').read_bytes())
         run('us_auto_prealert_handoff.py'); run('us_live_trigger_routes.py')
         state['us_routes'] = json.loads(Path('reports/us_live_trigger_routes.json').read_text())
+        # Research attribution is explicit; never infer A/B from a route name.
+        research_group = os.environ.get('DIPSAUS_RESEARCH_GROUP')
+        if research_group in ('A', 'B'):
+            from discovery_provenance import register
+            from hashlib import sha256
+            report_bytes = Path('reports/us_auto_prealert_candidates.json').read_bytes()
+            report = json.loads(report_bytes)
+            digest = sha256(report_bytes).hexdigest()
+            ledger = state.setdefault('discovery_provenance', {})
+            for row in report.get('rows', []):
+                symbol = row.get('symbol')
+                if not symbol or not row.get('auto_promoted') or research_group in ledger.get(symbol, {}):
+                    continue
+                try:
+                    register(ledger, symbol=symbol, group=research_group,
+                             discovered_utc=report['generated_utc'],
+                             quote=row.get('historical_close_usd'),
+                             evidence_id='handoff-reference-price:' + digest + ':' + symbol,
+                             independent=False)
+                except (ValueError, KeyError, TypeError):
+                    continue
         state['latest_us_reports'] = {p.name: json.loads(p.read_text()) for p in Path('reports/us_batch_runs').glob('*.json')}
         state['us_last_completed_batches'] = [(start + i) % 21 for i in range(7)]
         state['us_next_batch'] = (start + 7) % 21
