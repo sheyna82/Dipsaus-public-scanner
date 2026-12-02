@@ -1,0 +1,15 @@
+name: Research provenance persistence
+on:
+  push:
+    branches: [research/notification-origin-20261202]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v test_provenance_persistence
+      - run: python3 -m py_compile safe_runner.py discovery_provenance.py private_notifications.py
