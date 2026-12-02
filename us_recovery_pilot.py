@@ -112,6 +112,17 @@ def main():
 
     report={"run_utc":datetime.now(timezone.utc).isoformat(),"status":"BOUNDED_RESEARCH_PILOT","source":"Nasdaq Trader official lists + Yahoo public historical daily chart","selection_method":"Rotating interleaved alphabetic batch; full 21-batch universe scheduled every US trading day; NOT sector-stratified","batch_index":batch,"batch_count":BATCH_COUNT,"filtered_list_counts":counts,"excluded_by_reason":rejected,"list_errors":errors,"filtered_unique_symbols":len(universe_rows),"requested_symbols":len(sample),"actual_symbols_screened":0,"failures":{},"sample_symbols":[x["symbol"] for x in sample],"candidates":[],"full_us_scan_executed":False,"promoted_candidates_complete":False,"new_buy_valid":False,"trade_ready":False,"order_placement_enabled":False,"recovery_map_version":"historical_daily_weekly_pivots_v2_early_turn_discovery","limitations":"Discovery only. Early turns intentionally surface before weekly confirmation. Identity/event/broker/money-RR/portfolio gates remain fail-closed for execution."}
     report["completed_symbols"] = []
+    # Separate historical discovery checkpoint; never consumed as an entry report.
+    checkpoint = OUT / ("us_partial_discovery_%02d.json" % batch)
+    def save_partial():
+        snapshot = {**report, "checkpoint_utc": datetime.now(timezone.utc).isoformat(),
+                    "status": "PARTIAL_DISCOVERY_RESEARCH_ONLY",
+                    "trade_ready": False, "order_placement_enabled": False}
+        temp = checkpoint.with_suffix(".tmp")
+        temp.write_text(json.dumps(snapshot), encoding="utf-8")
+        temp.replace(checkpoint)
+    save_partial()
+
     try:
         # Bounded concurrent requests, with visible progress for long-running jobs.
         # Do not drop symbols: every future is still consumed and counted.
@@ -141,6 +152,8 @@ def main():
                     code = detail if detail and len(detail) <= 100 and all(c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for c in detail) else "UNCLASSIFIED"
                     report.setdefault("failure_details", {})[symbol] = {"exception_type": type(exc).__name__, "reason_code": code}
                 processed = report["actual_symbols_screened"] + len(report["failures"])
+                if processed % 10 == 0 or processed == len(sample):
+                    save_partial()
                 if processed % 20 == 0 or processed == len(sample):
                     progress("screen_progress", processed=processed, requested=len(sample), failures=len(report["failures"]))
         progress("screen_finished", screened=report["actual_symbols_screened"], failures=len(report["failures"]), candidates=len(report["candidates"]))
