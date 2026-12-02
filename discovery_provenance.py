@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 from math import isfinite
 
 def register(ledger, *, symbol, group, discovered_utc, quote, evidence_id, independent=False,
-             first_exposure_utc=None, independence_audit_evidence_id=None):
+             first_exposure_utc=None, independence_audit_evidence_id=None,
+             quote_kind=None):
     if group not in ('A','B','C','D') or not isinstance(symbol,str) or not symbol.strip():
         raise ValueError('INVALID_DISCOVERY_IDENTITY')
     stamp = datetime.fromisoformat(discovered_utc.replace('Z','+00:00'))
@@ -13,6 +14,10 @@ def register(ledger, *, symbol, group, discovered_utc, quote, evidence_id, indep
         raise ValueError('MISSING_DISCOVERY_EVIDENCE')
     row = dict(symbol=symbol, group=group, discovered_utc=stamp.astimezone(timezone.utc).isoformat(),
                quote=quote, evidence_id=evidence_id, independent=independent is True)
+    if quote_kind is not None:
+        if quote_kind not in ('historical_close', 'unverified_reference'):
+            raise ValueError('INVALID_QUOTE_KIND')
+        row['quote_kind'] = quote_kind
     if first_exposure_utc is not None or independence_audit_evidence_id is not None:
         if group != 'D' or not isinstance(first_exposure_utc, str) or not isinstance(independence_audit_evidence_id, str) or not independence_audit_evidence_id.strip():
             raise ValueError('INVALID_EXPOSURE_EVIDENCE')
