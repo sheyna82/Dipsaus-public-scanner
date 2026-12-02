@@ -316,6 +316,14 @@ def run_us_recovery(store, state):
             valid = (type(report.get('batch_index')) is int and report['batch_index'] == batch
                      and isinstance(report.get('deep_dive_queue'), list))
             ingest_partial()
+            # Research only: bounded follow-up after each producer, never inside
+            # the checkpoint callback or the canonical notification path.
+            if os.environ.get('US_PARTIAL_FOLLOWUP') == 'true':
+                from us_partial_followup import refresh
+                state['us_partial_followup'] = refresh(
+                    state.get('us_partial_discovery_registry') or {},
+                    state.get('us_partial_followup'), limit=8)
+                store.save(state)
             # Opt-in isolated audit: retain every attempt, including missing reports.
             audit_dir = os.environ.get('US_BATCH_AUDIT_DIR')
             if audit_dir:
