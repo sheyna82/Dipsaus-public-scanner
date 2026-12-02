@@ -1,5 +1,7 @@
 name: Research origin tests
 on:
+  pull_request:
+    branches: [research/notification-origin-test-base-20261202]
   push:
     branches: [research/notification-origin-20261202]
 permissions:
