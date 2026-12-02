@@ -1,0 +1,38 @@
+{
+  "symbol": "COHR",
+  "date": "2026-12-02",
+  "status": "PENDING_PRIMARY_EVIDENCE",
+  "source": "retrospective conversation records; primary notification and broker evidence not verified",
+  "events": [
+    {
+      "utc": "2026-12-02T16:10:56Z",
+      "type": "chatgpt_discovery_reported",
+      "candidate_group": "C"
+    },
+    {
+      "utc": "2026-12-02T16:13:31Z",
+      "type": "assessment_reported",
+      "ask_usd": 260.93,
+      "quote_kind": "unverified_reference",
+      "first_resistance_range_usd": [
+        262.5,
+        264
+      ],
+      "entry_qualified": false
+    },
+    {
+      "utc": "2026-12-02T16:16:16Z",
+      "type": "watchlist_addition_reported",
+      "candidate_group": "D"
+    },
+    {
+      "utc": "2026-12-02T17:26:00Z",
+      "time_precision": "minute",
+      "type": "early_recovery_notification_reported",
+      "entry_confirmed": false,
+      "origin": "unverified"
+    }
+  ],
+  "independent_overlap": false,
+  "include_in_performance_statistics": false
+}
