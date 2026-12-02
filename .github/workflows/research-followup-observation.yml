@@ -11,7 +11,7 @@ concurrency:
 jobs:
   followup:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -24,13 +24,17 @@ jobs:
           ref: research/assessment-data-20261202
           path: data
       - run: |
-          source=data/research-data/observations/46965046891.json
-          output=data/research-data/followups/46965046891-$GITHUB_RUN_ID.json
-          python code/research_followup_observation.py "$source" "$output"
-          python -c "import json,sys; a,b=map(lambda p:json.load(open(p)),sys.argv[1:]); assert len(a['candidates'])==len(b['rows']); assert all(not x['execution_ready'] for x in b['rows']); print('Followup rows:',len(b['rows']))" "$source" "$output"
+          set -euo pipefail
+          for source in data/research-data/observations/*.json; do
+            [ -f "$source" ] || exit 1
+            id=$(basename "$source" .json)
+            output="data/research-data/followups/$id-$GITHUB_RUN_ID.json"
+            python code/research_followup_observation.py "$source" "$output"
+            python -c "import json,sys; a,b=map(lambda p:json.load(open(p)),sys.argv[1:]); assert len(a['candidates'])==len(b['rows']); assert all(not x['execution_ready'] for x in b['rows']); print('Followup rows:',len(b['rows']))" "$source" "$output"
+          done
           cd data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "research-data/followups/46965046891-$GITHUB_RUN_ID.json"
+          git add research-data/followups/
           git commit -m "Public followup observation $GITHUB_RUN_ID"
           git push origin HEAD:refs/heads/research/assessment-data-20261202
