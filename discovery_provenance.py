@@ -1,0 +1,31 @@
+"""Research provenance only; no order or notification eligibility changes."""
+from datetime import datetime, timezone
+from math import isfinite
+
+def register(ledger, *, symbol, group, discovered_utc, quote, evidence_id, independent=False):
+    if group not in ('A','B','C','D') or not isinstance(symbol,str) or not symbol.strip():
+        raise ValueError('INVALID_DISCOVERY_IDENTITY')
+    stamp = datetime.fromisoformat(discovered_utc.replace('Z','+00:00'))
+    if stamp.tzinfo is None or stamp > datetime.now(timezone.utc):
+        raise ValueError('INVALID_DISCOVERY_TIME')
+    if not isinstance(quote,(float,int)) or isinstance(quote,bool) or not isfinite(quote) or quote <= 0 or not evidence_id:
+        raise ValueError('MISSING_DISCOVERY_EVIDENCE')
+    row = dict(symbol=symbol, group=group, discovered_utc=stamp.astimezone(timezone.utc).isoformat(),
+               quote=quote, evidence_id=evidence_id, independent=independent is True)
+    key = (symbol,group)
+    old = ledger.setdefault(symbol, {}).get(group)
+    if old is None:
+        ledger[symbol][group] = row
+    elif old != row:
+        raise ValueError('DISCOVERY_ALREADY_REGISTERED')
+    return ledger[symbol][group]
+
+def label(ledger, symbol, route):
+    rows = ledger.get(symbol,{})
+    chat = rows.get('C',{})
+    auto = any(rows.get(g,{}).get('independent') is True for g in ('A','B'))
+    if chat.get('independent') is True and auto:
+        return 'DUBBELE ONTDEKKING'
+    if route == 'MANUAL-RECOVERY' and chat.get('independent') is True and 'D' in rows:
+        return 'CHATGPT + DIPSAUS'
+    return {'MANUAL-RECOVERY':'HANDMATIGE VOLGLIJST','AUTO-US-DISCOVERY':'DIPSAUS AUTO'}.get(route,'HERKOMST ONBEKEND')
