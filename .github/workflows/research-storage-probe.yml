@@ -1,0 +1,42 @@
+name: Research storage probe
+on:
+  push:
+    branches: [research/notification-origin-20261202]
+    paths: ['.github/workflows/research-storage-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: research-storage-probe
+  cancel-in-progress: false
+jobs:
+  write:
+    if: github.ref == 'refs/heads/research/notification-origin-20261202'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: research/assessment-data-20261202
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p research-data/probes
+          printf '%s\n' "$GITHUB_RUN_ID" > "research-data/probes/$GITHUB_RUN_ID.txt"
+          git add "research-data/probes/$GITHUB_RUN_ID.txt"
+          git commit -m "Synthetic storage probe $GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/research/assessment-data-20261202
+  read:
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: research/assessment-data-20261202
+          persist-credentials: false
+      - run: |
+          test "$(cat "research-data/probes/$GITHUB_RUN_ID.txt")" = "$GITHUB_RUN_ID"
+          python -c "import json; assert isinstance(json.load(open('research-data/assessment-history.json')), dict)"
