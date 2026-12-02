@@ -18,7 +18,15 @@ class ProvenanceTests(unittest.TestCase):
     def test_independent_overlap(self):
         self.add('C')
         self.add('B')
+        self.assertEqual(label(self.ledger,'TEST','AUTO-US-DISCOVERY'),'DIPSAUS AUTO')
+        self.add('D', False)
+        proof = self.ledger['TEST']['D']
+        proof['discovered_utc'] = '2026-01-01T12:02:00+00:00'
+        proof['first_exposure_utc'] = '2026-01-01T12:01:00+00:00'
+        proof['independence_audit_evidence_id'] = 'synthetic-exposure-audit'
         self.assertEqual(label(self.ledger,'TEST','AUTO-US-DISCOVERY'),'DUBBELE ONTDEKKING')
+        proof['first_exposure_utc'] = '2026-01-01T11:59:00+00:00'
+        self.assertEqual(label(self.ledger,'TEST','AUTO-US-DISCOVERY'),'DIPSAUS AUTO')
     def test_nonindependent_overlap(self):
         self.add('C')
         self.add('B',False)
