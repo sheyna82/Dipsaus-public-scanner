@@ -78,7 +78,17 @@ def main():
                     v=[r["returns_pct"]["15"] for r in selected]
                     e=[r["returns_pct"]["15"]-r["benchmark_pct"]["15"] for r in selected]
                     regime_summary.append({"strategy":strategy,"period":period,"regime":regime,"rotation":rotation,"n":len(v),"mean_net_pct":statistics.mean(v) if v else None,"mean_excess_pct":statistics.mean(e) if e else None})
-    report={"regime_summary":regime_summary,"nonoverlapping_comparisons":comparisons,"scope":"exploratory retrospective broader cohort excluding original 14; overlapping signals; survivorship and selection bias; adjusted prices; assumed 0.6 percentage point cost; no portfolio or stop simulation","cutoff":cutoff,"summary":summary,"errors":errors,"rows":results}
+    paired=[]
+    direct={(r["symbol"],r["signal"]):r for r in results if r["strategy"]=="direct"}
+    confirmed={(r["symbol"],r["signal"]):r for r in results if r["strategy"]=="confirmed"}
+    for period in ("2024-2025","2026"):
+        keys=[(r["symbol"],r["signal"]) for r in independent if r["strategy"]=="direct" and (r["signal"]<"2026-01-01")== (period=="2024-2025")]
+        for h in ("5","10","15"):
+            a=[direct[k]["returns_pct"][h] for k in keys]
+            b=[confirmed[k]["returns_pct"][h] if k in confirmed else 0 for k in keys]
+            missed=[direct[k]["returns_pct"][h] for k in keys if k not in confirmed]
+            paired.append({"period":period,"horizon":h,"opportunities":len(keys),"confirmed":sum(k in confirmed for k in keys),"direct_mean_pct":statistics.mean(a) if a else None,"wait_mean_per_opportunity_pct":statistics.mean(b) if b else None,"missed_profitable":sum(v>0 for v in missed),"avoided_losses":sum(v<0 for v in missed)})
+    report={"paired_opportunities":paired,"regime_summary":regime_summary,"nonoverlapping_comparisons":comparisons,"scope":"exploratory retrospective broader cohort excluding original 14; overlapping signals; survivorship and selection bias; adjusted prices; assumed 0.6 percentage point cost; no portfolio or stop simulation","cutoff":cutoff,"summary":summary,"errors":errors,"rows":results}
     Path("reports").mkdir(exist_ok=True)
     Path("reports/sector_entry_confirmation.json").write_text(json.dumps(report,allow_nan=False))
     print(json.dumps({k:v for k,v in report.items() if k!="rows"},allow_nan=False))
