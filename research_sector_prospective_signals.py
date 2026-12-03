@@ -55,7 +55,9 @@ def main():
                 lows=[closes[j] for j in range(2,len(closes)-2) if closes[j]==min(closes[j-2:j+3])]
                 relative20=(closes[-1]/closes[-21])/(market[-1]["close"]/market[-21]["close"])-1
                 relative_sector20=(closes[-1]/closes[-21])/(benchmark[-1]["close"]/benchmark[-21]["close"])-1
-                rows.append(dict(symbol=symbol,sector=sector,relative20=relative20,relative_sector20=relative_sector20,status=adaptive["status"],highs=highs,lows=lows,returns={dates[j]:closes[j]/closes[j-1]-1 for j in range(1,len(dates))},signal_close=closes[-1]))
+                horizons={str(n):dict(market=(closes[-1]/closes[-1-n])/(market[-1]["close"]/market[-1-n]["close"])-1,sector=(closes[-1]/closes[-1-n])/(benchmark[-1]["close"]/benchmark[-1-n]["close"])-1) for n in (3,5,10,20,60)}
+                acceleration={k:horizons["5"][k]-((closes[-6]/closes[-11])/((market if k=="market" else benchmark)[-6]["close"]/(market if k=="market" else benchmark)[-11]["close"])-1) for k in ("market","sector")}
+                rows.append(dict(symbol=symbol,sector=sector,horizons=horizons,relative_acceleration5=acceleration,relative20=relative20,relative_sector20=relative_sector20,status=adaptive["status"],highs=highs,lows=lows,returns={dates[j]:closes[j]/closes[j-1]-1 for j in range(1,len(dates))},signal_close=closes[-1]))
             except Exception as e: rows.append(dict(symbol=symbol,sector=sector,status="DATA_BLOCKED",reason=str(e)))
     blocked=sum(r["status"]=="DATA_BLOCKED" for r in rows)
     eligible=sum(r["status"]!="LISTING_RETIRED" for r in rows)
