@@ -30,7 +30,7 @@ def main():
     for i,day in enumerate(dates):
         if i==0 or day<"2026-12-04" or day<=(ledger["last_processed_session"] or ""): continue
         prev=dates[i-1]; signal=signals.get(prev)
-        rate=fx.get(prev,{}).get("close")
+        rate=signal.get("signal_fx") if signal else fx.get(prev,{}).get("close")
         if not rate or not math.isfinite(rate) or rate<=0: raise RuntimeError("FX_MISSING "+prev)
         for policy,p in ledger["portfolios"].items():
             shadow=p.setdefault("correlation_counterfactuals",[])
@@ -56,9 +56,10 @@ def main():
                 if len(p["positions"])>=6 or cost>p["cash_eur"] or any(a["symbol"]==s for a in p["positions"]): reason="CAPACITY"
                 if not reason and policy!="fixed":
                     for a in p["positions"]:
-                        h=bars(a["symbol"]); d=dates[max(0,i-61):i]
-                        pairs=[(u,v) for u,v in zip(d,d[1:]) if u in h and v in h and v in r["returns"] and (policy!="down70" or market[v]["close"]<market[u]["close"])]
-                        x=[r["returns"][v] for u,v in pairs]; y=[h[v]["close"]/h[u]["close"]-1 for u,v in pairs]
+                        other=next((z.get("returns",{}) for z in signal["rows"] if z["symbol"]==a["symbol"]),{})
+                        market_returns=signal.get("market_returns",{})
+                        pairs=sorted(v for v in r["returns"] if v in other and (policy!="down70" or market_returns.get(v,0)<0))
+                        x=[r["returns"][v] for v in pairs]; y=[other[v] for v in pairs]
                         if len(x)<20 or statistics.stdev(x)==0 or statistics.stdev(y)==0:
                             p["decisions"].append(dict(session=day,symbol=s,against=a["symbol"],decision="CORRELATION_UNAVAILABLE",observations=len(x)))
                             continue
