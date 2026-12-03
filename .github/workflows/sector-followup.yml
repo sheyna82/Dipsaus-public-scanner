@@ -3,6 +3,7 @@ on:
   push:
     branches: [research/sector-flow-proxy-20261203]
     paths:
+      - research/sector-flow/heartbeat.json
       - research_sector_followup.py
       - research_sector_financial_preview.py
       - research_sector_financial_observation.py
