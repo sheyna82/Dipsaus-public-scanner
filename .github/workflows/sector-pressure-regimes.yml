@@ -1,0 +1,21 @@
+name: Sector pressure regimes
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths:
+      - research_sector_pressure_regimes.py
+      - .github/workflows/sector-pressure-regimes.yml
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yfinance
+      - run: python research_sector_pressure_regimes.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pressure-regimes
+          path: reports/sector_pressure_regimes.json
