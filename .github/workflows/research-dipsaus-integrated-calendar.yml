@@ -1,0 +1,29 @@
+name: Research DIPSAUS calendar audit
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths: ['research_dipsaus_integrated_calendar.py', '.github/workflows/research-dipsaus-integrated-calendar.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: earnings-coverage
+          run-id: 47154532420
+          github-token: ${{ github.token }}
+          path: reports
+      - run: pip install yfinance
+      - run: python research_dipsaus_integrated_calendar.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dipsaus-integrated-calendar
+          path: reports/dipsaus_integrated_calendar*
