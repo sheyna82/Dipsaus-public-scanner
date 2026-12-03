@@ -1,4 +1,4 @@
-import json, math, statistics
+import json, math, statistics, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -10,7 +10,11 @@ from research_sector_accumulation import screen_stock, adaptive_screen
 def main():
     now=datetime.now(ZoneInfo("America/New_York"))
     session=now.date().isoformat()
-    if session<"2026-12-04" or now.weekday()>=5 or now.hour<17:
+    dry="--dry-run" in sys.argv
+    if dry:
+        schedule=mcal.get_calendar("NYSE").schedule(start_date=(now.date()-__import__("datetime").timedelta(days=10)).isoformat(),end_date=session)
+        session=[d.date().isoformat() for d,r in schedule.iterrows() if r["market_close"].to_pydatetime()<=now][-1]
+    if not dry and (session<"2026-12-04" or now.weekday()>=5 or now.hour<17):
         print("NO_ELIGIBLE_SESSION"); return
     schedule=mcal.get_calendar("NYSE").schedule(start_date=session,end_date=session)
     if schedule.empty:
@@ -20,7 +24,7 @@ def main():
     root=Path("research/sector-flow/prospective-signals")
     root.mkdir(parents=True,exist_ok=True)
     path=root/(session+".json")
-    if path.exists(): print("ALREADY_CAPTURED"); return
+    if not dry and path.exists(): print("ALREADY_CAPTURED"); return
     def load(s):
         f=yf.Ticker(s).history(period="6mo",interval="1d",auto_adjust=True)
         return [{"date":i.date().isoformat(),"close":float(r.Close),"volume":float(r.Volume)} for i,r in f.iterrows() if i.date().isoformat()<=session and all(math.isfinite(float(v)) and float(v)>0 for v in (r.Close,r.Volume))]
@@ -55,6 +59,7 @@ def main():
     fx_rows=[(i.date().isoformat(),float(r.Close)) for i,r in fx.iterrows() if i.date().isoformat()<=session and math.isfinite(float(r.Close)) and float(r.Close)>0]
     if not fx_rows or fx_rows[-1][0]!=session: raise RuntimeError("SIGNAL_FX_STALE")
     report=dict(signal_fx=fx_rows[-1][1],coverage=dict(blocked=blocked,eligible=eligible),session=session,captured_at=datetime.now(ZoneInfo("America/New_York")).isoformat(),market_up=market[-1]["close"]>statistics.mean(r["close"] for r in market[-50:]),market_returns={dates[j]:market[j]["close"]/market[j-1]["close"]-1 for j in range(1,len(dates))},rows=rows,trade_ready=False)
-    path.write_text(json.dumps(report,indent=2,allow_nan=False))
+    if not dry: path.write_text(json.dumps(report,indent=2,allow_nan=False))
+    else: print(json.dumps(dict(dry_run=True,coverage=report["coverage"],signal_fx=report["signal_fx"],market_up=report["market_up"],watch=[r["symbol"] for r in rows if r["status"]=="ADAPTIVE_WATCH"])))
     print(json.dumps(dict(session=session,rows=len(rows),watch=sum(r["status"]=="ADAPTIVE_WATCH" for r in rows))))
 if __name__=="__main__": main()
