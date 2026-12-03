@@ -3,7 +3,7 @@ import json
 import time
 from pathlib import Path
 import yfinance as yf
-from research_sector_accumulation import screen_stock, adaptive_screen
+from research_sector_accumulation import screen_stock, adaptive_screen, alternative_setups
 SAMPLE={"XLI":["CAT","DE","HON","GE","ETN","UPS","FDX","UNP","CSX","RTX","LMT","NOC","GD","BA","MMM","EMR","PH","ROK","ITW","PCAR"],
 "XLC":["META","GOOGL","NFLX","DIS","CMCSA","TMUS","VZ","T","EA","TTWO","CHTR","OMC"],
 "XLE":["XOM","CVX","COP","EOG","SLB","HAL","OXY","MPC","VLO","PSX","DVN","FANG","BKR","KMI","WMB"]}
@@ -41,6 +41,7 @@ def main():
                     result=screen_stock(aligned,benchmark,market,expected)
                     result["excluded_nonbenchmark_dates"]=extra
                     result["adaptive_discovery"]=adaptive_screen(aligned,result)
+                    result["alternative_setups"]=alternative_setups(aligned,result)
                     if result["status"]!="DATA_BLOCKED": break
                     result["diagnostic"]={"stock_bars":len(data),"aligned_bars":len(aligned),"extra_dates":extra,"sector_bars":len(benchmark),"market_bars":len(market),"stock_last":data[-1]["date"] if data else None,"expected":expected,"missing_stock_sessions":sorted(set(x["date"] for x in market[-21:])-set(x["date"] for x in data)),"nonpositive_stock_volume_sessions":[x["date"] for x in data[-21:] if x["volume"]<=0]}
                 except Exception as exc: result={"status":"DATA_BLOCKED","error":type(exc).__name__}
