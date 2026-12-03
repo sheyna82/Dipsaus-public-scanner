@@ -1,0 +1,26 @@
+name: DIPSAUS stock-specific horizons research
+on:
+  push:
+    branches:
+      - research/sector-flow-proxy-20261203
+    paths:
+      - research_stock_specific_horizons.py
+      - .github/workflows/research-stock-specific-horizons.yml
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance
+      - run: python -m py_compile research_stock_specific_horizons.py
+      - run: python research_stock_specific_horizons.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-specific-horizons
+          path: reports/stock_specific_horizons.json
