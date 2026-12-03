@@ -1,0 +1,21 @@
+name: Sector selection ablation
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths:
+      - research_sector_selection_ablation.py
+      - .github/workflows/sector-selection-ablation.yml
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yfinance
+      - run: python research_sector_selection_ablation.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: selection-ablation
+          path: reports/sector_selection_ablation.json
