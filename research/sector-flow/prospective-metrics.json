@@ -1,0 +1,53 @@
+{
+  "last_processed_session": null,
+  "portfolios": {
+    "fixed": {
+      "equity_eur": 50000,
+      "total_pnl_eur": 0,
+      "realized_pnl_eur": 0,
+      "unrealized_pnl_eur": 0,
+      "max_drawdown_pct": 0,
+      "completed_trades": 0,
+      "open_positions": 0,
+      "win_rate": null,
+      "capital_days_eur": 0,
+      "pnl_per_1000_eur_day": null,
+      "correlation_rejections": 0,
+      "missing_correlation": 0,
+      "sessions": 0,
+      "missing_signal_sessions": 0
+    },
+    "corr60": {
+      "equity_eur": 50000,
+      "total_pnl_eur": 0,
+      "realized_pnl_eur": 0,
+      "unrealized_pnl_eur": 0,
+      "max_drawdown_pct": 0,
+      "completed_trades": 0,
+      "open_positions": 0,
+      "win_rate": null,
+      "capital_days_eur": 0,
+      "pnl_per_1000_eur_day": null,
+      "correlation_rejections": 0,
+      "missing_correlation": 0,
+      "sessions": 0,
+      "missing_signal_sessions": 0
+    },
+    "down70": {
+      "equity_eur": 50000,
+      "total_pnl_eur": 0,
+      "realized_pnl_eur": 0,
+      "unrealized_pnl_eur": 0,
+      "max_drawdown_pct": 0,
+      "completed_trades": 0,
+      "open_positions": 0,
+      "win_rate": null,
+      "capital_days_eur": 0,
+      "pnl_per_1000_eur_day": null,
+      "correlation_rejections": 0,
+      "missing_correlation": 0,
+      "sessions": 0,
+      "missing_signal_sessions": 0
+    }
+  }
+}
