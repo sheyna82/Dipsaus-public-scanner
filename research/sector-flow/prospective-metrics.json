@@ -2,6 +2,16 @@
   "last_processed_session": null,
   "portfolios": {
     "fixed": {
+      "correlation_counterfactual": {
+        "completed": 0,
+        "pending": 0,
+        "missed_gains_eur": 0,
+        "avoided_losses_eur": 0,
+        "positive": 0,
+        "negative": 0,
+        "flat": 0,
+        "independent_not_portfolio": true
+      },
       "equity_eur": 50000,
       "total_pnl_eur": 0,
       "realized_pnl_eur": 0,
@@ -18,6 +28,16 @@
       "missing_signal_sessions": 0
     },
     "corr60": {
+      "correlation_counterfactual": {
+        "completed": 0,
+        "pending": 0,
+        "missed_gains_eur": 0,
+        "avoided_losses_eur": 0,
+        "positive": 0,
+        "negative": 0,
+        "flat": 0,
+        "independent_not_portfolio": true
+      },
       "equity_eur": 50000,
       "total_pnl_eur": 0,
       "realized_pnl_eur": 0,
@@ -34,6 +54,16 @@
       "missing_signal_sessions": 0
     },
     "down70": {
+      "correlation_counterfactual": {
+        "completed": 0,
+        "pending": 0,
+        "missed_gains_eur": 0,
+        "avoided_losses_eur": 0,
+        "positive": 0,
+        "negative": 0,
+        "flat": 0,
+        "independent_not_portfolio": true
+      },
       "equity_eur": 50000,
       "total_pnl_eur": 0,
       "realized_pnl_eur": 0,
