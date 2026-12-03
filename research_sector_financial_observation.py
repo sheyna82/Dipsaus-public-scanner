@@ -11,9 +11,12 @@ def main():
     fx=bars("EURUSD=X")
     rate=float(fx.Close.iloc[-1])
     fx_date=fx.index[-1].date().isoformat()
+    expanded=json.loads(Path("research/sector-flow/observations/expanded-47080096604.json").read_text())
+    if expanded["session"]!=session: raise ValueError("cohort session mismatch")
+    registered={item["symbol"]:item for item in expanded["rows"]}
+    registered.update({item["symbol"]:item for item in origin["rows"] if item["status"]=="ACCUMULATION_PROXY_WATCH"})
     rows=[]
-    for item in origin["rows"]:
-        if item["status"]!="ACCUMULATION_PROXY_WATCH": continue
+    for item in registered.values():
         symbol=item["symbol"]
         out={"symbol":symbol,"trade_ready":False,"broker_verified":False}
         try:
