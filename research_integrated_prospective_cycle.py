@@ -1,5 +1,5 @@
 """Lifecycle orchestration primitives; activation remains disabled."""
-from datetime import datetime
+from datetime import datetime,timedelta
 from research_integrated_prospective_ledger import enter,close,validate
 from research_integrated_prospective_feed import pair
 from research_integrated_prospective_store import load,save
@@ -16,9 +16,14 @@ def observe(state,key,quote,fx,labels):
     if datetime.fromisoformat(quote["bar_start"])<=datetime.fromisoformat(c["signal_at"]):raise ValueError("Pre-signal bar")
     if c["review_quote"] is None:
         c["review_quote"]=quote
+        c["review_fx"]=fx
         return "REVIEW_CAPTURED"
     try: quotes=pair(c["review_quote"],quote)
-    except ValueError:return "PAIR_BLOCKED"
+    except ValueError:
+        if datetime.fromisoformat(quote["observed_at"])-datetime.fromisoformat(c["review_quote"]["observed_at"])>timedelta(minutes=15):
+            c["review_quote"]=quote;c["review_fx"]=fx
+            return "REVIEW_REFRESHED"
+        return "PAIR_BLOCKED"
     model=select(c["features"],labels,c["signal_at"])
     row=dict(c,**quotes,fx=fx,**model)
     for policy in ("A","B","C"):enter(state,policy,row)
