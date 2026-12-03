@@ -28,13 +28,14 @@ def enter(state,policy,row):
     if min(q,qr)<1 or min(g,gr)<150 or min(r,rr)<=0 or g/r<2 or gr/rr<2 or min(entry,review)<=invalid:reason="FINANCIAL"
     elif s in p["positions"] or len(p["positions"])>=6 or cost>p["cash"]:reason="CAPACITY"
     horizon=15;dynamic=policy=="B"
-    if policy=="C" and row.get("analogues",0)>=60:
+    trained=row.get("training_cases",0)>=60 and row.get("analogues",0)==30
+    if policy=="C" and trained:
         horizon=row["horizon"];dynamic=row["dynamic"]
         if horizon not in (5,10,15) or not isinstance(dynamic,bool):raise ValueError("Invalid model")
-    p["decisions"].append({"id":row["id"],"symbol":s,"reason":reason,"horizon":horizon,"dynamic":dynamic,"fallback":policy=="C" and row.get("analogues",0)<60})
+    p["decisions"].append({"id":row["id"],"symbol":s,"reason":reason,"horizon":horizon,"dynamic":dynamic,"fallback":policy=="C" and not trained})
     if reason=="ENTER":
-        p["cash"]-=cost;p["positions"][s]={"id":row["id"],"qty":q,"cost":cost,"entry_at":row["fill_at"],"horizon":horizon,"dynamic":dynamic}
-    if policy=="A" and reason=="FINANCIAL":state["D"].append({"id":row["id"],"symbol":s,"signal_at":row["signal_at"],"status":"WATCH_PENDING"})
+        p["cash"]-=cost;p["positions"][s]={"id":row["id"],"qty":q,"cost":cost,"entry_at":row["fill_at"],"horizon":horizon,"dynamic":dynamic,"target":target,"invalid":invalid,"entry_price":entry,"entry_fx":fx,"entry_fee_eur":10,"exit_fee_eur":10,"slippage_fraction":0.001,"sector":row.get("sector"),"review_at":row["review_at"],"review_price":review,"signal_at":row["signal_at"]}
+    if policy=="A" and reason=="FINANCIAL":state["D"].append({"id":row["id"],"symbol":s,"signal_at":row["signal_at"],"status":"WATCH_PENDING","target":target,"invalid":invalid,"sector":row.get("sector"),"rejected_at":row["fill_at"]})
     state["processed"].append(key)
 def close(state,policy,s,quote):
     p=state["portfolios"][policy];pos=p["positions"][s]
