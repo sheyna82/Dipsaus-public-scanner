@@ -7,6 +7,7 @@ from research_sector_accumulation import screen_stock
 SAMPLE={"XLI":["CAT","DE","HON","GE","ETN","UPS","FDX","UNP","CSX","RTX","LMT","NOC","GD","BA","MMM","EMR","PH","ROK","ITW","PCAR"],
 "XLC":["META","GOOGL","NFLX","DIS","CMCSA","TMUS","VZ","T","EA","TTWO","CHTR","OMC"],
 "XLE":["XOM","CVX","COP","EOG","SLB","HAL","OXY","MPC","VLO","PSX","DVN","FANG","BKR","KMI","WMB"]}
+RETIRED={"EA":{"effective":"2026-08-05","source":"https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-545"}}
 def main():
     source=json.loads(Path("reports/sector_flow_observation.json").read_text())
     expected=source["expected_session"]
@@ -18,6 +19,9 @@ def main():
     for sector,symbols in SAMPLE.items():
         benchmark=fetch(sector)
         for symbol in symbols:
+            if symbol in RETIRED and expected>=RETIRED[symbol]["effective"]:
+                rows.append({"symbol":symbol,"sector_proxy":sector,"status":"LISTING_RETIRED","listing_evidence":RETIRED[symbol],"trade_ready":False})
+                continue
             for attempt in range(2):
                 try:
                     data=fetch(symbol)
@@ -32,7 +36,7 @@ def main():
                 if attempt==0: time.sleep(2)
             rows.append({"symbol":symbol,"sector_proxy":sector,**result,"trade_ready":False})
     report={"session":expected,"scope":"fixed pilot sample; not market-wide","requested":sum(map(len,SAMPLE.values())),"rows":rows,"trade_ready":False}
-    report["coverage"]={"observed":sum(r["status"]!="DATA_BLOCKED" for r in rows),"blocked":sum(r["status"]=="DATA_BLOCKED" for r in rows)}
+    report["coverage"]={"observed":sum(r["status"] not in ("DATA_BLOCKED","LISTING_RETIRED") for r in rows),"blocked":sum(r["status"]=="DATA_BLOCKED" for r in rows),"retired":sum(r["status"]=="LISTING_RETIRED" for r in rows)}
     Path("reports/sector_stock_observation.json").write_text(json.dumps(report,indent=2,allow_nan=False))
     print(json.dumps(report,allow_nan=False))
     if any(r["status"]=="DATA_BLOCKED" for r in rows): raise SystemExit("PARTIAL_STOCK_COVERAGE")
