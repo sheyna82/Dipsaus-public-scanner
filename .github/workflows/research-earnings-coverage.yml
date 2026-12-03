@@ -1,0 +1,23 @@
+name: Research earnings coverage
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths: ['research_earnings_coverage.py', '.github/workflows/research-earnings-coverage.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance
+      - run: python research_earnings_coverage.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earnings-coverage
+          path: reports/earnings_coverage.json
