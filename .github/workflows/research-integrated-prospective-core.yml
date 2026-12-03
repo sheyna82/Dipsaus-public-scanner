@@ -6,6 +6,7 @@ on:
       - research_integrated_prospective_ledger.py
       - research_integrated_prospective_model.py
       - research_integrated_prospective_feed.py
+      - research_integrated_prospective_store.py
       - .github/workflows/research-integrated-prospective-core.yml
 permissions:
   contents: read
@@ -22,3 +23,5 @@ jobs:
       - run: python research_integrated_prospective_ledger.py
       - run: python research_integrated_prospective_model.py
       - run: if [ -f research_integrated_prospective_feed.py ]; then python research_integrated_prospective_feed.py --selftest; fi
+
+      - run: python research_integrated_prospective_store.py
