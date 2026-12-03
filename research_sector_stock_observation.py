@@ -21,9 +21,13 @@ def main():
             for attempt in range(2):
                 try:
                     data=fetch(symbol)
-                    result=screen_stock(data,benchmark,market,expected)
+                    calendar={x["date"] for x in market}
+                    extra=[x["date"] for x in data if x["date"] not in calendar]
+                    aligned=[x for x in data if x["date"] in calendar]
+                    result=screen_stock(aligned,benchmark,market,expected)
+                    result["excluded_nonbenchmark_dates"]=extra
                     if result["status"]!="DATA_BLOCKED": break
-                    result["diagnostic"]={"stock_bars":len(data),"sector_bars":len(benchmark),"market_bars":len(market),"stock_last":data[-1]["date"] if data else None,"expected":expected,"missing_stock_sessions":sorted(set(x["date"] for x in market[-21:])-set(x["date"] for x in data)),"nonpositive_stock_volume_sessions":[x["date"] for x in data[-21:] if x["volume"]<=0]}
+                    result["diagnostic"]={"stock_bars":len(data),"aligned_bars":len(aligned),"extra_dates":extra,"sector_bars":len(benchmark),"market_bars":len(market),"stock_last":data[-1]["date"] if data else None,"expected":expected,"missing_stock_sessions":sorted(set(x["date"] for x in market[-21:])-set(x["date"] for x in data)),"nonpositive_stock_volume_sessions":[x["date"] for x in data[-21:] if x["volume"]<=0]}
                 except Exception as exc: result={"status":"DATA_BLOCKED","error":type(exc).__name__}
                 if attempt==0: time.sleep(2)
             rows.append({"symbol":symbol,"sector_proxy":sector,**result,"trade_ready":False})
