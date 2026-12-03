@@ -1,0 +1,23 @@
+name: Research event quality
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths: ['research_event_quality.py', '.github/workflows/research-event-quality.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance
+      - run: python -m py_compile research_event_quality.py
+      - run: python research_event_quality.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: event-quality
+          path: reports/event_quality*
