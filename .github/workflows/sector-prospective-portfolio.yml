@@ -6,6 +6,9 @@ on:
     paths:
       - .github/workflows/sector-prospective-portfolio.yml
       - research/sector-flow/prospective-trigger.json
+      - test_research_sector_prospective_ledger.py
+      - research_sector_prospective_ledger.py
+      - research_sector_prospective_signals.py
 permissions:
   contents: write
 concurrency:
