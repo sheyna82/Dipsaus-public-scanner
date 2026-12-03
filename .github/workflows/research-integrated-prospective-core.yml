@@ -8,6 +8,8 @@ on:
       - research_integrated_prospective_feed.py
       - research_integrated_prospective_store.py
       - research_integrated_prospective_cycle.py
+      - research_integrated_prospective_monitor.py
+      - research_integrated_prospective_training.py
       - .github/workflows/research-integrated-prospective-core.yml
 permissions:
   contents: read
@@ -28,3 +30,6 @@ jobs:
       - run: python research_integrated_prospective_store.py
 
       - run: python research_integrated_prospective_cycle.py
+
+      - run: python research_integrated_prospective_monitor.py
+      - run: if [ -f research_integrated_prospective_training.py ]; then python research_integrated_prospective_training.py --selftest; fi
