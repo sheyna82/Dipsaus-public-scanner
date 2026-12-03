@@ -3,6 +3,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
 import yfinance as yf
+import pandas_market_calendars as mcal
 from research_sector_stock_observation import SAMPLE, RETIRED
 from research_sector_accumulation import screen_stock, adaptive_screen
 
@@ -11,6 +12,11 @@ def main():
     session=now.date().isoformat()
     if session<"2026-12-04" or now.weekday()>=5 or now.hour<17:
         print("NO_ELIGIBLE_SESSION"); return
+    schedule=mcal.get_calendar("NYSE").schedule(start_date=session,end_date=session)
+    if schedule.empty:
+        print("EXCHANGE_CLOSED"); return
+    if now < schedule.iloc[0]["market_close"].to_pydatetime():
+        print("SESSION_NOT_CLOSED"); return
     root=Path("research/sector-flow/prospective-signals")
     root.mkdir(parents=True,exist_ok=True)
     path=root/(session+".json")
@@ -42,7 +48,10 @@ def main():
                 lows=[closes[j] for j in range(2,len(closes)-2) if closes[j]==min(closes[j-2:j+3])]
                 rows.append(dict(symbol=symbol,sector=sector,status=adaptive["status"],highs=highs,lows=lows,returns={dates[j]:closes[j]/closes[j-1]-1 for j in range(1,len(dates))},signal_close=closes[-1]))
             except Exception as e: rows.append(dict(symbol=symbol,sector=sector,status="DATA_BLOCKED",reason=str(e)))
-    report=dict(session=session,captured_at=datetime.now(ZoneInfo("America/New_York")).isoformat(),market_up=market[-1]["close"]>statistics.mean(r["close"] for r in market[-50:]),market_returns={dates[j]:market[j]["close"]/market[j-1]["close"]-1 for j in range(1,len(dates))},rows=rows,trade_ready=False)
+    blocked=sum(r["status"]=="DATA_BLOCKED" for r in rows)
+    eligible=sum(r["status"]!="LISTING_RETIRED" for r in rows)
+    if not eligible or blocked/eligible>0.20: raise RuntimeError(f"INSUFFICIENT_COVERAGE {blocked}/{eligible}")
+    report=dict(coverage=dict(blocked=blocked,eligible=eligible),session=session,captured_at=datetime.now(ZoneInfo("America/New_York")).isoformat(),market_up=market[-1]["close"]>statistics.mean(r["close"] for r in market[-50:]),market_returns={dates[j]:market[j]["close"]/market[j-1]["close"]-1 for j in range(1,len(dates))},rows=rows,trade_ready=False)
     path.write_text(json.dumps(report,indent=2,allow_nan=False))
     print(json.dumps(dict(session=session,rows=len(rows),watch=sum(r["status"]=="ADAPTIVE_WATCH" for r in rows))))
 if __name__=="__main__": main()
