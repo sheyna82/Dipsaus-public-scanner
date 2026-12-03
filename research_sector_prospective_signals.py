@@ -34,6 +34,8 @@ def main():
     dates=[r["date"] for r in market]
     def align(rows):
         by={r["date"]:r for r in rows}
+        missing=[d for d in dates if d not in by]
+        if missing: raise ValueError("MISSING_SESSIONS "+",".join(missing))
         return [by[d] for d in dates]
     rows=[]
     for sector,symbols in SAMPLE.items():
@@ -43,14 +45,17 @@ def main():
             if symbol in RETIRED and session>=RETIRED[symbol]["effective"]:
                 rows.append(dict(symbol=symbol,sector=sector,status="LISTING_RETIRED")); continue
             try:
-                stock=align(load(symbol))
+                raw=load(symbol)
+                stock=align(raw)
                 if benchmark is None: raise ValueError("sector coverage")
                 base=screen_stock(stock,benchmark,market,session)
                 adaptive=adaptive_screen(stock,base)
                 closes=[r["close"] for r in stock]
                 highs=[closes[j] for j in range(2,len(closes)-2) if closes[j]==max(closes[j-2:j+3])]
                 lows=[closes[j] for j in range(2,len(closes)-2) if closes[j]==min(closes[j-2:j+3])]
-                rows.append(dict(symbol=symbol,sector=sector,status=adaptive["status"],highs=highs,lows=lows,returns={dates[j]:closes[j]/closes[j-1]-1 for j in range(1,len(dates))},signal_close=closes[-1]))
+                relative20=(closes[-1]/closes[-21])/(market[-1]["close"]/market[-21]["close"])-1
+                relative_sector20=(closes[-1]/closes[-21])/(benchmark[-1]["close"]/benchmark[-21]["close"])-1
+                rows.append(dict(symbol=symbol,sector=sector,relative20=relative20,relative_sector20=relative_sector20,status=adaptive["status"],highs=highs,lows=lows,returns={dates[j]:closes[j]/closes[j-1]-1 for j in range(1,len(dates))},signal_close=closes[-1]))
             except Exception as e: rows.append(dict(symbol=symbol,sector=sector,status="DATA_BLOCKED",reason=str(e)))
     blocked=sum(r["status"]=="DATA_BLOCKED" for r in rows)
     eligible=sum(r["status"]!="LISTING_RETIRED" for r in rows)
