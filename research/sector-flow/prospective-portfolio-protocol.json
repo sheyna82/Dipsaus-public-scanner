@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "frozen_date": "2026-12-03",
+  "first_eligible_signal": "2026-12-04",
+  "reference_commit": "0bc645c9d3f8934d411de8f63ff7f8da010a144e",
+  "policies": [
+    "fixed",
+    "corr60",
+    "down70"
+  ],
+  "capital_eur": 50000,
+  "max_positions": 6,
+  "tranche_eur": 3500,
+  "experimental_min_profit_eur": 75,
+  "experimental_min_rr": 1.25,
+  "roundtrip_cost_proxy_eur": 20,
+  "holding_sessions": 15,
+  "entry": "next session open after recorded signal",
+  "exit": "15th session close",
+  "market_filter": "SPY above 50-session mean",
+  "correlation": {
+    "lookback_sessions": 60,
+    "min_overlap": 20,
+    "corr60": 0.6,
+    "down70": 0.7,
+    "missing": "record unavailable; no correlation veto"
+  },
+  "record_fields": [
+    "signal_timestamp",
+    "symbol",
+    "source",
+    "data_asof",
+    "policy",
+    "decision",
+    "reason",
+    "entry",
+    "shares",
+    "cost",
+    "exit",
+    "net_pnl",
+    "capital_days",
+    "drawdown"
+  ],
+  "evaluation": {
+    "minimum_completed_trades_per_policy": 50,
+    "minimum_calendar_days": 90,
+    "metrics": [
+      "net_pnl",
+      "capital_days",
+      "drawdown",
+      "worst_trade",
+      "rejected_candidates"
+    ],
+    "no_retuning": true
+  },
+  "operational": false,
+  "limitations": [
+    "adjusted price proxy",
+    "simplified costs",
+    "universe selection bias",
+    "no live broker verification"
+  ],
+  "status": "protocol frozen; execution and durable ledger not yet implemented"
+}
