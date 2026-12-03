@@ -1,0 +1,143 @@
+import json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import yfinance as yf
+from research_sector_stock_observation import SAMPLE
+
+def main():
+    events=json.loads(Path("reports/earnings_coverage.json").read_text())["events"]
+    symbols=sorted({s for ss in SAMPLE.values() for s in ss})
+    raw=yf.download(symbols+["SPY"],start="2023-10-01",end="2026-12-03",auto_adjust=True,progress=False)
+    import time
+    for attempt in range(3):
+        fx_raw=yf.download(["EURUSD=X"],start="2023-10-01",end="2026-12-03",auto_adjust=True,progress=False,threads=False)
+        if not fx_raw.empty and fx_raw["Close"].notna().sum().sum()>700:break
+        time.sleep(3*(attempt+1))
+    else:raise RuntimeError("FX download failed coverage check")
+    raw=pd.concat([raw,fx_raw],axis=1)
+    c,o,h,l,v=[raw[x].loc[raw["Close"]["SPY"].notna()].copy() for x in ("Close","Open","High","Low","Volume")]
+    coverage={str(y):{"sessions":int(len(g)),"fx_open":int(g["EURUSD=X"].notna().sum()),"fx_close":int(c.loc[g.index,"EURUSD=X"].notna().sum())} for y,g in o.groupby(o.index.year)}
+    print("COVERAGE "+json.dumps(coverage))
+    if any(x["fx_close"]<.98*x["sessions"] for x in coverage.values()):raise RuntimeError("Insufficient FX coverage")
+    # Use last known FX close for entry, same-session FX close for exit; never backfill.
+    fx_close=c["EURUSD=X"].ffill(limit=2)
+    fx_entry=fx_close.shift(1)
+    r=c.pct_change(fill_method=None)
+    rows=[]
+    for group,ss in SAMPLE.items():
+        for s in ss:
+            p=c[s]; peers=[x for x in ss if x!=s]
+            peer=r[peers].median(axis=1)
+            residual=r[s]-peer
+            z=residual/residual.rolling(40).std().shift(1)
+            rv=v[s]/v[s].rolling(20).median().shift(1)
+            strength=p.pct_change(5)-c.SPY.pct_change(5)
+            sector=c[peers].pct_change(5).median(axis=1)-c.SPY.pct_change(5)
+            tr=pd.concat([h[s]-l[s],(h[s]-p.shift()).abs(),(l[s]-p.shift()).abs()],axis=1).max(axis=1)
+            atr=tr.rolling(20).mean().shift(1)
+            compression=tr.rolling(3).mean()<.75*tr.rolling(10).mean().shift(3)
+            dry=v[s].rolling(3).mean()<v[s].rolling(10).mean().shift(3)
+            dates=set()
+            for e in events:
+                if e["ticker"]==s:
+                    d=pd.Timestamp(e["reported_timestamp"]).tz_convert("America/New_York").date()
+                    dates.add(c.index.searchsorted(pd.Timestamp(d))+1)
+            anchor=None; last={}
+            for i in range(60,len(c)-16):
+                if c.index[i].year<2024:continue
+                if not np.isfinite([p.iloc[i],atr.iloc[i],rv.iloc[i],z.iloc[i],strength.iloc[i],sector.iloc[i]]).all() or atr.iloc[i]<=0:continue
+                event=2<=z.iloc[i]<=4.8 and rv.iloc[i]>=1.8 and r[s].iloc[i]>0
+                if event or i in dates:anchor=i
+                recent=anchor is not None and 2<=i-anchor<=10
+                avwap=False
+                if recent:
+                    vv=v[s].iloc[anchor:i+1]
+                    typical=(h[s]+l[s]+p).iloc[anchor:i+1]/3
+                    avwap=vv.sum()>0 and p.iloc[i]>float((typical*vv).sum()/vv.sum())
+                rotation=sector.iloc[i]>0 and strength.iloc[i]>0
+                contraction=bool(compression.iloc[i] and dry.iloc[i])
+                breakout=p.iloc[i]>h[s].iloc[i-3:i].max()
+                accumulation=rotation and contraction and p.iloc[i]>p.iloc[i-5] and p.iloc[i]/p.iloc[i-5]-1<.03
+                methods={"event":event,"rotation":rotation and breakout,"accumulation":accumulation and breakout,"repricing":recent and avwap and rotation,"compression":recent and avwap and contraction,"combined":recent and avwap and rotation and contraction}
+                if not (event or methods["repricing"]):continue
+                if i-last.get("union",-100)<15:continue
+                last["union"]=i
+                price=float(p.iloc[i]); fx=float(fx_close.iloc[i])
+                if not np.isfinite(fx) or fx<=0:continue
+                past=h[s].iloc[i-60:i+1]
+                pivots=past[(past>past.shift(1))&(past>past.shift(-1))].dropna()
+                targets=sorted(float(x) for x in pivots if x>price)
+                target=targets[0] if targets else price+3*float(atr.iloc[i])
+                invalid=float(l[s].iloc[i-5:i+1].min())
+                if invalid>=price:continue
+                def economics(entry,rate):
+                    qty=int(3490*rate/entry)
+                    gain=qty*(target*.999-entry)/rate-20
+                    risk=qty*(entry-invalid*.999)/rate+20
+                    return qty,gain,risk
+                qty,gain,risk=economics(price*1.001,fx)
+                for model,t,inv in [("pivot",target,invalid),("atr",price+4*float(atr.iloc[i]),price-1.5*float(atr.iloc[i])),("historical",price*(1+float(p.iloc[max(0,i-252):i+1].pct_change(15).dropna().quantile(.8))),price-float(atr.iloc[i])),("hybrid",max(target,price+3*float(atr.iloc[i])),max(invalid,price-1.5*float(atr.iloc[i])))]:
+                    if not np.isfinite([t,inv]).all() or inv<=0 or inv>=price or t<=price:continue
+                    gain=qty*(t*.999-price*1.001)/fx-20
+                    risk=qty*(price*1.001-inv*.999)/fx+20
+                    # Past nonoverlapping 15-session paths, normalized by starting close.
+                    outcomes=[]
+                    for k in range(i-15,max(-1,i-252),-15):
+                        base=float(p.iloc[k])
+                        path=p.iloc[k+1:k+16]
+                        if len(path)!=15 or path.isna().any() or not np.isfinite(base) or base<=0:continue
+                        ret=path/base-1
+                        up=np.flatnonzero(ret.to_numpy()>=t/price-1)
+                        down=np.flatnonzero(ret.to_numpy()<=inv/price-1)
+                        success=len(up)>0 and (len(down)==0 or up[0]<down[0])
+                        outcomes.append(int(success))
+                    if len(outcomes)<8:continue
+                    probability=(sum(outcomes)+2)/(len(outcomes)+4)
+                    rows.append(dict(probability=probability,observations=len(outcomes),model=model,s=s,i=i,route="both" if event and methods["repricing"] else "event" if event else "repricing",target=t,invalid=inv,gain=gain,risk=risk,score=gain/risk if risk>0 else -1))
+    candidates=pd.DataFrame(rows)
+    if candidates.empty:raise RuntimeError("No candidates")
+    summary=[]
+    for period in ("2024-2025","2026"):
+        start=next(i for i,d in enumerate(c.index) if d.year==(2024 if period=="2024-2025" else 2026))
+        end=next((i for i,d in enumerate(c.index) if d.year==2026),len(c)) if period=="2024-2025" else len(c)
+        for horizon in (5,10,15):
+            for policy in ("pivot","atr","historical","hybrid","pivot_prob","atr_prob","historical_prob","hybrid_prob"):
+                cash=50000.; active=[]; equity=[]; profits=[]; rejected=0; capacity=0; hits=0; eligible=0
+                for day in range(start,end):
+                    rate=float(fx_close.iloc[day])
+                    if not np.isfinite(rate) or rate<=0:raise RuntimeError("Missing valuation FX")
+                    if day+horizon<=end and day>=start+1:
+                        batch=candidates[(candidates.i==day-1)&(candidates.model==policy.removesuffix("_prob"))].sort_values(["score","s"],ascending=[False,True])
+                        if policy.endswith("_prob"):
+                            batch=batch.assign(ev=batch.probability*batch.gain-(1-batch.probability)*batch.risk).sort_values(["ev","s"],ascending=[False,True])
+                        for a in batch.itertuples():
+                            if policy.endswith("_prob") and a.probability*a.gain-(1-a.probability)*a.risk<=0:continue
+                            if (a.gain<150 or a.score<2):rejected+=1;continue
+                            eligible+=1
+                            if len(active)>=6 or any(x["s"]==a.s for x in active):capacity+=1;continue
+                            entry=float(o[a.s].iloc[day])*1.001; fx=float(fx_entry.iloc[day])
+                            if not np.isfinite([entry,fx]).all() or min(entry,fx)<=0:continue
+                            qty=int(3490*fx/entry)
+                            gain=qty*(a.target*.999-entry)/fx-20
+                            risk=qty*(entry-a.invalid*.999)/fx+20
+                            if (entry<=a.invalid or gain<150 or risk<=0 or gain/risk<2):rejected+=1;continue
+                            cost=qty*entry/fx+10
+                            if qty<1 or cost>cash:continue
+                            cash-=cost;active.append(dict(s=a.s,qty=qty,cost=cost,exit=day+horizon-1))
+                    for pos in active[:]:
+                        if day==pos["exit"]:
+                            proceeds=pos["qty"]*float(c[pos["s"]].iloc[day])*.999/rate-10
+                            cash+=proceeds; profits.append(proceeds-pos["cost"]);active.remove(pos)
+                    # Mark remaining positions after close.
+                    for pos in active:
+                        mark=float(c[pos["s"]].iloc[day])
+                        if not np.isfinite(mark):raise RuntimeError("Missing active price")
+                    equity.append(cash+sum(x["qty"]*float(c[x["s"]].iloc[day])*.999/rate-10 for x in active))
+                if active:raise RuntimeError("Unclosed positions")
+                eq=np.array([50000.]+equity); dd=float((1-eq/np.maximum.accumulate(eq)).max())
+                summary.append(dict(period=period,horizon=horizon,policy=policy,trades=len(profits),net=float(sum(profits)),drawdown=dd,wins=sum(x>0 for x in profits),wins150=sum(x>=150 for x in profits),eligible=eligible,rejected=rejected,capacity=capacity))
+    report=dict(summary=summary,coverage=coverage,scope="Exploratory fixed-horizon portfolio; signal-close ranking, next-open revalidation, prior FX proxy, adjusted prices, EUR20 plus 10bps each side. Experimental pivot, ATR, historical terminal return quantile and hybrid targets; past-only smoothed close-based target-before-invalidation frequency; not calibrated, binary payoff proxy ignores timeout; six positions; no automatic orders. Open entries precede close exits; no same-day reuse of closing proceeds.")
+    Path("reports/dipsaus_target_probability.json").write_text(json.dumps(report,allow_nan=False))
+    print(json.dumps(report,allow_nan=False))
+if __name__=="__main__":main()
