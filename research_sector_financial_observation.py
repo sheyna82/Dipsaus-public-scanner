@@ -18,11 +18,12 @@ def main():
     rows=[]
     for item in registered.values():
         symbol=item["symbol"]
-        out={"symbol":symbol,"trade_ready":False,"broker_verified":False}
+        out={"symbol":symbol,"session":session,"trade_ready":False,"broker_verified":False}
         try:
             f=bars(symbol).tail(40)
             if len(f)<30 or f.index[-1].date().isoformat()!=session or fx_date!=session: raise ValueError("coverage")
             entry=float(f.Close.iloc[-1])
+            out.update(entry=entry,fx=rate,fx_date=fx_date)
             highs=[float(f.High.iloc[i]) for i in range(2,len(f)-2) if f.High.iloc[i]>=max(f.High.iloc[i-2:i+3]) and f.High.iloc[i]>entry]
             lows=[float(f.Low.iloc[i]) for i in range(max(2,len(f)-20),len(f)-2) if f.Low.iloc[i]<=min(f.Low.iloc[i-2:i+3]) and f.Low.iloc[i]<entry]
             if not highs or not lows: raise ValueError("missing_pivot")
