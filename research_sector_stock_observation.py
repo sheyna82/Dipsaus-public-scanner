@@ -1,5 +1,6 @@
 """Fixed pilot sample, not market-wide or independently verified sector membership."""
 import json
+import time
 from pathlib import Path
 import yfinance as yf
 from research_sector_accumulation import screen_stock
@@ -17,10 +18,17 @@ def main():
     for sector,symbols in SAMPLE.items():
         benchmark=fetch(sector)
         for symbol in symbols:
-            try: result=screen_stock(fetch(symbol),benchmark,market,expected)
-            except Exception as exc: result={"status":"DATA_BLOCKED","error":type(exc).__name__}
+            for attempt in range(2):
+                try:
+                    data=fetch(symbol)
+                    result=screen_stock(data,benchmark,market,expected)
+                    if result["status"]!="DATA_BLOCKED": break
+                    result["diagnostic"]={"stock_bars":len(data),"sector_bars":len(benchmark),"market_bars":len(market),"stock_last":data[-1]["date"] if data else None,"expected":expected,"missing_stock_sessions":sorted(set(x["date"] for x in market[-21:])-set(x["date"] for x in data)),"nonpositive_stock_volume_sessions":[x["date"] for x in data[-21:] if x["volume"]<=0]}
+                except Exception as exc: result={"status":"DATA_BLOCKED","error":type(exc).__name__}
+                if attempt==0: time.sleep(2)
             rows.append({"symbol":symbol,"sector_proxy":sector,**result,"trade_ready":False})
     report={"session":expected,"scope":"fixed pilot sample; not market-wide","requested":sum(map(len,SAMPLE.values())),"rows":rows,"trade_ready":False}
+    report["coverage"]={"observed":sum(r["status"]!="DATA_BLOCKED" for r in rows),"blocked":sum(r["status"]=="DATA_BLOCKED" for r in rows)}
     Path("reports/sector_stock_observation.json").write_text(json.dumps(report,indent=2,allow_nan=False))
     print(json.dumps(report,allow_nan=False))
     if any(r["status"]=="DATA_BLOCKED" for r in rows): raise SystemExit("PARTIAL_STOCK_COVERAGE")
