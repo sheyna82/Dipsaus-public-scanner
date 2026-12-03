@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import yfinance as yf
+import pandas_market_calendars as mcal
 ROOT=Path("research/sector-flow")
 def main():
     path=ROOT/"prospective-ledger.json"
@@ -15,6 +16,13 @@ def main():
         return {i.date().isoformat():dict(open=float(r.Open),close=float(r.Close)) for i,r in f.iterrows() if i.date().isoformat()<today or (i.date().isoformat()==today and now.hour>=17)}
     market=load("SPY"); fx=load("EURUSD=X")
     dates=sorted(market)
+    if dates:
+        schedule=mcal.get_calendar('NYSE').schedule(start_date=dates[0],end_date=today)
+        expected=[d.date().isoformat() for d,row in schedule.iterrows() if row['market_close'].to_pydatetime()<=now]
+        missing=[d for d in expected if d>=(ledger['last_processed_session'] or '2026-12-04') and d not in market]
+        if missing: raise RuntimeError('MARKET_SESSIONS_MISSING '+','.join(missing))
+        dates=[d for d in dates if d in expected]
+    else: raise RuntimeError('MARKET_EMPTY')
     cache={}
     def bars(s):
         if s not in cache: cache[s]=load(s)
@@ -50,7 +58,10 @@ def main():
                         h=bars(a["symbol"]); d=dates[max(0,i-61):i]
                         pairs=[(u,v) for u,v in zip(d,d[1:]) if u in h and v in h and v in r["returns"] and (policy!="down70" or market[v]["close"]<market[u]["close"])]
                         x=[r["returns"][v] for u,v in pairs]; y=[h[v]["close"]/h[u]["close"]-1 for u,v in pairs]
-                        if len(x)>=20 and statistics.stdev(x)>0 and statistics.stdev(y)>0 and statistics.correlation(x,y)>=(.6 if policy=="corr60" else .7): reason="CORRELATION"; break
+                        if len(x)<20 or statistics.stdev(x)==0 or statistics.stdev(y)==0:
+                            p["decisions"].append(dict(session=day,symbol=s,against=a["symbol"],decision="CORRELATION_UNAVAILABLE",observations=len(x)))
+                            continue
+                        if statistics.correlation(x,y)>=(.6 if policy=="corr60" else .7): reason="CORRELATION"; break
                 p["decisions"].append(dict(session=day,signal=prev,symbol=s,decision=reason or "ENTER",rr=rr))
                 if not reason:
                     p["cash_eur"]-=cost; p["positions"].append(dict(symbol=s,entry_session=day,entry=entry,shares=shares,cost=cost,days=0))
