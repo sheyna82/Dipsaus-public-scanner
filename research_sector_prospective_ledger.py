@@ -67,6 +67,7 @@ def main():
                     p["cash_eur"]-=cost; p["positions"].append(dict(symbol=s,entry_session=day,entry=entry,shares=shares,cost=cost,days=0))
             close_rate=fx.get(day,{}).get("close")
             if not close_rate or not math.isfinite(close_rate) or close_rate<=0: raise RuntimeError("EXIT_FX_MISSING "+day)
+            capital_today=sum(a["cost"] for a in p["positions"])
             equity=p["cash_eur"]
             for a in list(p["positions"]):
                 close=bars(a["symbol"]).get(day,{}).get("close")
@@ -74,7 +75,7 @@ def main():
                 a["days"]+=1; value=a["shares"]*close/close_rate-10; equity+=value
                 if a["days"]==15:
                     p["cash_eur"]+=value; p["positions"].remove(a); p["closed"].append(dict(a,exit_session=day,exit=close,net_pnl=value-a["cost"]))
-            p["equity_marks"].append(dict(session=day,equity=equity,capital=sum(a["cost"] for a in p["positions"]),signal_available=bool(signal)))
+            p["equity_marks"].append(dict(session=day,equity=equity,capital=capital_today,signal_available=bool(signal)))
         ledger["last_processed_session"]=day
     path.write_text(json.dumps(ledger,indent=2,allow_nan=False))
     print(json.dumps({k:dict(open=len(v["positions"]),closed=len(v["closed"]),cash=v["cash_eur"]) for k,v in ledger["portfolios"].items()}))
