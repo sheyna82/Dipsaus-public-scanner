@@ -1,0 +1,1105 @@
+{
+  "session": "2026-12-02",
+  "source_run": 47080096604,
+  "source_job": 144161461646,
+  "coverage": {
+    "observed": 132,
+    "blocked": 2,
+    "retired": 1
+  },
+  "rows": [
+    {
+      "symbol": "GE",
+      "sector_proxy": "XLI",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": false,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": true,
+        "market_acceleration": true,
+        "liquid": true
+      },
+      "rebound_pct": 9.217753696469067,
+      "range_drawdown_pct": -9.665938696663023,
+      "avg_dollar_turnover": 1368830841.016693,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": -0.1645888465160006,
+          "5": 0.5935592993812744,
+          "10": -0.11784780236268055,
+          "20": 5.711032723286369
+        },
+        "acceleration_proxy_pp": 1.3049664011252293,
+        "relative_volume": 0.7141583142426299,
+        "signed_volume_proxy": 0.017541285888813287,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.3669433549631562,
+          "5": 3.5359768082739773,
+          "10": 2.7264242629659208,
+          "20": 7.507624233019506
+        },
+        "acceleration_proxy_pp": 4.345529353582034,
+        "relative_volume": 0.7141583142426299,
+        "signed_volume_proxy": 0.017541285888813287,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": true,
+          "market_acceleration": true,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 5.631887385052181,
+        "median_abs_daily_move_pct": 0.9861889889452802,
+        "chronological_drawdown_pct": 9.665938696663023,
+        "rebound_pct": 9.217753696469067,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": false,
+        "trend_pullback_watch": true,
+        "band_pct": 9.217753696469067,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "original_47"
+    },
+    {
+      "symbol": "FDX",
+      "sector_proxy": "XLI",
+      "status": "ACCUMULATION_PROXY_WATCH",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": true,
+        "market_acceleration": true,
+        "liquid": true
+      },
+      "rebound_pct": 6.579163999636983,
+      "range_drawdown_pct": -7.714026755596903,
+      "avg_dollar_turnover": 390643637.8363037,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": -0.043810714873226964,
+          "5": -0.6434322790364932,
+          "10": -2.4549335140076733,
+          "20": 2.13407161314203
+        },
+        "acceleration_proxy_pp": 1.1680689559346868,
+        "relative_volume": 0.737976879739556,
+        "signed_volume_proxy": 0.17400648518211295,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.48772148660592984,
+          "5": 2.2989852298562097,
+          "10": 0.389338551320928,
+          "20": 3.9306631228751665
+        },
+        "acceleration_proxy_pp": 4.208631908391491,
+        "relative_volume": 0.737976879739556,
+        "signed_volume_proxy": 0.17400648518211295,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": true,
+          "market_acceleration": true,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 5.420757559546763,
+        "median_abs_daily_move_pct": 0.8360274159584291,
+        "chronological_drawdown_pct": 7.714026755596903,
+        "rebound_pct": 6.579163999636983,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": false,
+        "trend_pullback_watch": false,
+        "band_pct": 6.579163999636983,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "original_47"
+    },
+    {
+      "symbol": "TMUS",
+      "sector_proxy": "XLC",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": false,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": false,
+        "market_acceleration": true,
+        "liquid": true
+      },
+      "rebound_pct": 9.846546005981228,
+      "range_drawdown_pct": -8.96391044052043,
+      "avg_dollar_turnover": 848430844.2720032,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 2.23208735070779,
+          "5": -1.350754190631842,
+          "10": -0.9095986886884733,
+          "20": 4.232387748288003
+        },
+        "acceleration_proxy_pp": -1.791909692575211,
+        "relative_volume": 0.8146439490193922,
+        "signed_volume_proxy": 0.31336413619049663,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 1.9692223723731028,
+          "5": 1.7148951159779324,
+          "10": 3.2585302562687213,
+          "20": 15.286201394893729
+        },
+        "acceleration_proxy_pp": 0.17125997568714357,
+        "relative_volume": 0.8146439490193922,
+        "signed_volume_proxy": 0.31336413619049663,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": false,
+          "positive_pressure": true,
+          "sector_acceleration": false,
+          "market_acceleration": true,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 9.551667532436102,
+        "median_abs_daily_move_pct": 1.3234049855466001,
+        "chronological_drawdown_pct": 5.593641928157423,
+        "rebound_pct": 7.575676640280982,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": true,
+        "trend_pullback_watch": false,
+        "band_pct": 7.575676640280982,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "original_47"
+    },
+    {
+      "symbol": "VZ",
+      "sector_proxy": "XLC",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": false,
+        "positive_pressure": true,
+        "sector_acceleration": false,
+        "market_acceleration": false,
+        "liquid": true
+      },
+      "rebound_pct": 4.661854086531103,
+      "range_drawdown_pct": -4.454205524275179,
+      "avg_dollar_turnover": 937011991.2331772,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 2.468062182310393,
+          "5": -4.459774830806751,
+          "10": -0.9296927298804158,
+          "20": -3.2974782219692402
+        },
+        "acceleration_proxy_pp": -7.989856931733086,
+        "relative_volume": 0.7682960333313923,
+        "signed_volume_proxy": 0.11234600124230891,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 2.205197203975706,
+          "5": -1.3941255241969763,
+          "10": 3.2384362150767787,
+          "20": 7.756335424636484
+        },
+        "acceleration_proxy_pp": -6.026687263470731,
+        "relative_volume": 0.7682960333313923,
+        "signed_volume_proxy": 0.11234600124230891,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": false,
+          "positive_pressure": true,
+          "sector_acceleration": false,
+          "market_acceleration": false,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 7.817527599968022,
+        "median_abs_daily_move_pct": 1.2309444865329422,
+        "chronological_drawdown_pct": 1.8454867463823854,
+        "rebound_pct": 4.54743756018845,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": true,
+        "trend_pullback_watch": false,
+        "band_pct": 4.54743756018845,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "original_47"
+    },
+    {
+      "symbol": "XOM",
+      "sector_proxy": "XLE",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": false,
+        "market_acceleration": true,
+        "liquid": true
+      },
+      "rebound_pct": 3.926070045721919,
+      "range_drawdown_pct": -7.444546917809025,
+      "avg_dollar_turnover": 2516596692.7136993,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": -0.28574932291556276,
+          "5": -2.2245664391305375,
+          "10": -2.923831613443184,
+          "20": -2.975440624554592
+        },
+        "acceleration_proxy_pp": -1.525301264817891,
+        "relative_volume": 0.7079458346695356,
+        "signed_volume_proxy": 0.14829596140134355,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.6117289631257239,
+          "5": 0.25890342606327277,
+          "10": -3.358434325193138,
+          "20": -5.481107910020166
+        },
+        "acceleration_proxy_pp": 3.8762411773196837,
+        "relative_volume": 0.7079458346695356,
+        "signed_volume_proxy": 0.14829596140134355,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": true,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": false,
+          "market_acceleration": true,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 4.016068263275607,
+        "median_abs_daily_move_pct": 0.7968064807714614,
+        "chronological_drawdown_pct": 7.444546917809025,
+        "rebound_pct": 3.926070045721919,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": true,
+        "trend_pullback_watch": false,
+        "band_pct": 3.926070045721919,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "original_47"
+    },
+    {
+      "symbol": "EOG",
+      "sector_proxy": "XLE",
+      "status": "ACCUMULATION_PROXY_WATCH",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": true,
+        "market_acceleration": true,
+        "liquid": true
+      },
+      "rebound_pct": 5.887223973517597,
+      "range_drawdown_pct": -8.482824225157726,
+      "avg_dollar_turnover": 611487914.0749359,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": -0.3673445760631111,
+          "5": -0.6178310982179358,
+          "10": -1.4037695997859978,
+          "20": 3.4312941999453677
+        },
+        "acceleration_proxy_pp": 0.1681074033501262,
+        "relative_volume": 0.7117464685804787,
+        "signed_volume_proxy": 0.24946104542686168,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.5301337099781755,
+          "5": 1.8656387669758745,
+          "10": -1.8383723115359518,
+          "20": 0.9256269144797935
+        },
+        "acceleration_proxy_pp": 5.569649845487701,
+        "relative_volume": 0.7117464685804787,
+        "signed_volume_proxy": 0.24946104542686168,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": true,
+          "market_acceleration": true,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 5.300065777475716,
+        "median_abs_daily_move_pct": 0.9353200203063294,
+        "chronological_drawdown_pct": 8.19859170404581,
+        "rebound_pct": 5.5593794101040706,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": true,
+        "trend_pullback_watch": false,
+        "band_pct": 5.5593794101040706,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "original_47"
+    },
+    {
+      "symbol": "OXY",
+      "sector_proxy": "XLE",
+      "status": "ACCUMULATION_PROXY_WATCH",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": true,
+        "market_acceleration": true,
+        "liquid": true
+      },
+      "rebound_pct": 6.413664173022515,
+      "range_drawdown_pct": -10.297871041805184,
+      "avg_dollar_turnover": 617659137.013607,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": -0.47792534699842015,
+          "5": -0.2190106513742407,
+          "10": -1.2204003168601485,
+          "20": -2.639319289171482
+        },
+        "acceleration_proxy_pp": 0.7823790141116671,
+        "relative_volume": 0.5904647052408339,
+        "signed_volume_proxy": 0.44114811043576757,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.4195529390428665,
+          "5": 2.2644592138195696,
+          "10": -1.6550030286101025,
+          "20": -5.1449865746370556
+        },
+        "acceleration_proxy_pp": 6.183921456249242,
+        "relative_volume": 0.5904647052408339,
+        "signed_volume_proxy": 0.44114811043576757,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": true,
+          "market_acceleration": true,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 5.828265498657103,
+        "median_abs_daily_move_pct": 0.8048147257104399,
+        "chronological_drawdown_pct": 10.297871041805184,
+        "rebound_pct": 6.413664173022515,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": false,
+        "trend_pullback_watch": false,
+        "band_pct": 6.413664173022515,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "original_47"
+    },
+    {
+      "symbol": "DHR",
+      "sector_proxy": "XLV",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": false,
+        "market_acceleration": false,
+        "liquid": true
+      },
+      "rebound_pct": 3.775636250855441,
+      "range_drawdown_pct": -6.670619609201545,
+      "avg_dollar_turnover": 770217278.515625,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.04346184308039458,
+          "5": 0.29742878317282617,
+          "10": 2.0446984039062754,
+          "20": -0.5236256012293494
+        },
+        "acceleration_proxy_pp": -1.449840837560623,
+        "relative_volume": 0.7776920481017815,
+        "signed_volume_proxy": 0.16428811387191897,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 1.7562128169752111,
+          "5": -2.97258686488866,
+          "10": 0.41239722091830355,
+          "20": 1.4319768834507918
+        },
+        "acceleration_proxy_pp": -6.3575709506956235,
+        "relative_volume": 0.7776920481017815,
+        "signed_volume_proxy": 0.16428811387191897,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": true,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": false,
+          "market_acceleration": false,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 3.1360667416137966,
+        "median_abs_daily_move_pct": 1.0833954926077305,
+        "chronological_drawdown_pct": 6.670619609201545,
+        "rebound_pct": 3.775636250855441,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": true,
+        "trend_pullback_watch": false,
+        "band_pct": 3.9616970881098057,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "expanded_sector_sample"
+    },
+    {
+      "symbol": "TSLA",
+      "sector_proxy": "XLY",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": false,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": true,
+        "market_acceleration": true,
+        "liquid": true
+      },
+      "rebound_pct": 23.538652076525434,
+      "range_drawdown_pct": -19.05367403713012,
+      "avg_dollar_turnover": 13573423861.433868,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.07181358224945811,
+          "5": 7.2827758154875735,
+          "10": 8.063960931536164,
+          "20": 3.112294948718275
+        },
+        "acceleration_proxy_pp": 6.501590699438983,
+        "relative_volume": 0.7300285775611642,
+        "signed_volume_proxy": 0.20806671726279583,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.056337311596321715,
+          "5": 7.581241874224353,
+          "10": 10.825359141267167,
+          "20": 8.600472772986112
+        },
+        "acceleration_proxy_pp": 4.337124607181538,
+        "relative_volume": 0.7300285775611642,
+        "signed_volume_proxy": 0.20806671726279583,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": true,
+          "market_acceleration": true,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 3.825454450343113,
+        "median_abs_daily_move_pct": 1.1878841722779199,
+        "chronological_drawdown_pct": 12.990314076507936,
+        "rebound_pct": 22.777741988716738,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": false,
+        "trend_pullback_watch": true,
+        "band_pct": 22.777741988716738,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "expanded_sector_sample"
+    },
+    {
+      "symbol": "BKNG",
+      "sector_proxy": "XLY",
+      "status": "ACCUMULATION_PROXY_WATCH",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": true,
+        "market_acceleration": true,
+        "liquid": true
+      },
+      "rebound_pct": 4.4786350633927885,
+      "range_drawdown_pct": -15.24243865738365,
+      "avg_dollar_turnover": 1099249880.0699615,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.452377165160045,
+          "5": 0.15395864484122335,
+          "10": -5.619021823842695,
+          "20": -6.177740301040757
+        },
+        "acceleration_proxy_pp": 5.926939113525142,
+        "relative_volume": 1.2763754795777025,
+        "signed_volume_proxy": 0.22810998698778473,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.4369008945069086,
+          "5": 0.4524247035780027,
+          "10": -2.857623614111693,
+          "20": -0.6895624767729203
+        },
+        "acceleration_proxy_pp": 3.7624730212676982,
+        "relative_volume": 1.2763754795777025,
+        "signed_volume_proxy": 0.22810998698778473,
+        "emerging_strength": true,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_WATCH",
+        "flags": {
+          "early_rebound": true,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": true,
+          "market_acceleration": true,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 7.635707737687614,
+        "median_abs_daily_move_pct": 1.3330766388659654,
+        "chronological_drawdown_pct": 15.24243865738365,
+        "rebound_pct": 4.4786350633927885,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": true,
+        "trend_pullback_watch": false,
+        "band_pct": 5.775995380349341,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "expanded_sector_sample"
+    },
+    {
+      "symbol": "DUK",
+      "sector_proxy": "XLU",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": false,
+        "positive_pressure": true,
+        "sector_acceleration": false,
+        "market_acceleration": false,
+        "liquid": true
+      },
+      "rebound_pct": 3.637018998303243,
+      "range_drawdown_pct": -3.948279519816067,
+      "avg_dollar_turnover": 686454558.4090805,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": -0.7228700766665597,
+          "5": -2.267308433850035,
+          "10": -1.3551737143952858,
+          "20": 2.190060288049045
+        },
+        "acceleration_proxy_pp": -3.179443153304784,
+        "relative_volume": 0.8082948697292226,
+        "signed_volume_proxy": 0.18568420119261378,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.692678576074568,
+          "5": -2.5263661261487824,
+          "10": 0.25564366103214553,
+          "20": 6.730819885322504
+        },
+        "acceleration_proxy_pp": -5.30837591332971,
+        "relative_volume": 0.8082948697292226,
+        "signed_volume_proxy": 0.18568420119261378,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": false,
+          "positive_pressure": true,
+          "sector_acceleration": false,
+          "market_acceleration": false,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 3.652775354507176,
+        "median_abs_daily_move_pct": 0.6701303919287804,
+        "chronological_drawdown_pct": 1.7681431616166199,
+        "rebound_pct": 3.637018998303243,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": true,
+        "trend_pullback_watch": false,
+        "band_pct": 2.3669121816788152,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "expanded_sector_sample"
+    },
+    {
+      "symbol": "AEP",
+      "sector_proxy": "XLU",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": false,
+        "positive_pressure": true,
+        "sector_acceleration": false,
+        "market_acceleration": false,
+        "liquid": true
+      },
+      "rebound_pct": 4.257015294442001,
+      "range_drawdown_pct": -4.083193138053454,
+      "avg_dollar_turnover": 489190295.2173233,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.42307904473439795,
+          "5": -0.18578393090393774,
+          "10": 0.9420442692771092,
+          "20": -1.3920725911636733
+        },
+        "acceleration_proxy_pp": -1.3136121310849846,
+        "relative_volume": 0.8333680288111247,
+        "signed_volume_proxy": 0.5733961437997313,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 1.8386276974755256,
+          "5": -0.4448416232026853,
+          "10": 2.5528616447045405,
+          "20": 3.148687006109785
+        },
+        "acceleration_proxy_pp": -3.442544891109911,
+        "relative_volume": 0.8333680288111247,
+        "signed_volume_proxy": 0.5733961437997313,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": true,
+          "positive_pressure": true,
+          "sector_acceleration": false,
+          "market_acceleration": false,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 1.903409449919169,
+        "median_abs_daily_move_pct": 0.7141054414250558,
+        "chronological_drawdown_pct": 3.378688140496955,
+        "rebound_pct": 4.257015294442001,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": false,
+        "trend_pullback_watch": true,
+        "band_pct": 4.257015294442001,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "expanded_sector_sample"
+    },
+    {
+      "symbol": "XEL",
+      "sector_proxy": "XLU",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": false,
+        "positive_pressure": true,
+        "sector_acceleration": false,
+        "market_acceleration": false,
+        "liquid": true
+      },
+      "rebound_pct": 3.430004396763131,
+      "range_drawdown_pct": -3.3162566479311484,
+      "avg_dollar_turnover": 727780216.0535431,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": -0.2803797479111969,
+          "5": -1.0497813826038316,
+          "10": -0.8768375926451633,
+          "20": 1.651812497400118
+        },
+        "acceleration_proxy_pp": -1.2227251725625,
+        "relative_volume": 0.7481413116207785,
+        "signed_volume_proxy": 0.02575048252358815,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 1.1351689048299307,
+          "5": -1.3088390749025791,
+          "10": 0.733979782782268,
+          "20": 6.192572094673576
+        },
+        "acceleration_proxy_pp": -3.3516579325874263,
+        "relative_volume": 0.7481413116207785,
+        "signed_volume_proxy": 0.02575048252358815,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": false,
+          "positive_pressure": true,
+          "sector_acceleration": false,
+          "market_acceleration": false,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 3.9929307642005085,
+        "median_abs_daily_move_pct": 0.9310647086254564,
+        "chronological_drawdown_pct": 2.830532460871893,
+        "rebound_pct": 3.430004396763131,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": true,
+        "trend_pullback_watch": true,
+        "band_pct": 3.430004396763131,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "expanded_sector_sample"
+    },
+    {
+      "symbol": "PEG",
+      "sector_proxy": "XLU",
+      "status": "RESEARCH_REJECTED",
+      "flags": {
+        "early_rebound": true,
+        "prior_pullback": true,
+        "positive_pressure": true,
+        "sector_acceleration": false,
+        "market_acceleration": false,
+        "liquid": true
+      },
+      "rebound_pct": 5.440017786859874,
+      "range_drawdown_pct": -5.159348320536628,
+      "avg_dollar_turnover": 218059167.50083923,
+      "relative_sector": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 0.26996654654081187,
+          "5": -0.35919860864939146,
+          "10": 0.11249478874280072,
+          "20": 2.663054254222663
+        },
+        "acceleration_proxy_pp": -0.8308920060415836,
+        "relative_volume": 0.9494375953657318,
+        "signed_volume_proxy": 0.10758937254444315,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "relative_market": {
+        "status": "PROXY_ONLY",
+        "session": "2026-12-02",
+        "relative_returns_pp": {
+          "1": 1.6855151992819395,
+          "5": -0.618256300948139,
+          "10": 1.723312164170232,
+          "20": 7.203813851496122
+        },
+        "acceleration_proxy_pp": -2.95982476606651,
+        "relative_volume": 0.9494375953657318,
+        "signed_volume_proxy": 0.10758937254444315,
+        "emerging_strength": false,
+        "institutional_flow_verified": false,
+        "trade_ready": false
+      },
+      "thresholds_calibrated": false,
+      "trade_ready": false,
+      "institutional_flow_verified": false,
+      "excluded_nonbenchmark_dates": [],
+      "adaptive_discovery": {
+        "status": "ADAPTIVE_REJECTED",
+        "flags": {
+          "early_rebound": false,
+          "prior_pullback": false,
+          "positive_pressure": true,
+          "sector_acceleration": false,
+          "market_acceleration": false,
+          "liquid": true
+        },
+        "historical_pullback_q75_pct": 4.353344352136201,
+        "median_abs_daily_move_pct": 0.7364695763848184,
+        "chronological_drawdown_pct": 2.8398581410035706,
+        "rebound_pct": 3.599453285238896,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "alternative_setups": {
+        "status": "OBSERVED",
+        "consolidation_watch": false,
+        "trend_pullback_watch": true,
+        "band_pct": 3.599453285238896,
+        "calibrated": false,
+        "trade_ready": false
+      },
+      "cohort": "expanded_sector_sample"
+    }
+  ],
+  "trade_ready": false
+}
