@@ -1,0 +1,55 @@
+{
+  "status": "PROSPECTIVE_RESEARCH_NOT_VALIDATED",
+  "baseline": {
+    "min_net_profit_eur": 150,
+    "min_net_rr": 2,
+    "budget_eur": 3500,
+    "holding_sessions": [
+      5,
+      15
+    ]
+  },
+  "first_experiment": {
+    "vary_only": "min_net_profit_eur",
+    "values": [
+      75,
+      100,
+      125,
+      150,
+      200
+    ],
+    "fixed_min_net_rr": 2
+  },
+  "later_experiments": {
+    "net_rr": [
+      1.5,
+      2,
+      2.5,
+      3
+    ],
+    "position_sizing": "risk-budget constrained; no leverage",
+    "holding_period": "compare fixed and rule-based exits",
+    "rebound_filter": "volatility normalized",
+    "targets": "first pivot versus independently justified alternative"
+  },
+  "metrics": [
+    "net realized pnl",
+    "net pnl per capital-day",
+    "trade frequency",
+    "maximum drawdown",
+    "loss tail",
+    "win rate",
+    "opportunity rejection reasons",
+    "cost sensitivity"
+  ],
+  "validation": [
+    "chronological development and untouched evaluation periods",
+    "point-in-time universe including delistings",
+    "no future pivot information",
+    "realistic spread FX fees slippage",
+    "portfolio max six positions and 50000 EUR",
+    "manual exit model with gap risk; no automatic orders",
+    "prospective shadow comparison across A-F"
+  ],
+  "production_policy_changed": false
+}
