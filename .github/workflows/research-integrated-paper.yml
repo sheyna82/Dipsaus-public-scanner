@@ -1,0 +1,47 @@
+name: Research integrated paper
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths: [.github/workflows/research-integrated-paper.yml, research_integrated_prospective_runner.py]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: integrated-paper-state
+  cancel-in-progress: false
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      INTEGRATED_PAPER_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/sector-flow-proxy-20261203
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy pandas yfinance pandas-market-calendars
+      - run: python research_integrated_prospective_cycle.py
+      - run: python research_integrated_prospective_runner.py
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('fs');
+            const dir='research/integrated-prospective/state';
+            const branch='research/sector-flow-proxy-20261203';
+            if (!fs.existsSync(dir)) {core.info('No snapshots to persist');return;}
+            for(const name of fs.readdirSync(dir).filter(x=>/^\d{9}\.json$/.test(x)).sort()){
+              const path=dir+'/'+name;
+              const bytes=fs.readFileSync(path);
+              try{
+                const existing=await github.rest.repos.getContent({...context.repo,path,ref:branch});
+                if(!Buffer.from(existing.data.content,'base64').equals(bytes))throw Error('Snapshot conflict '+name);
+              }catch(e){
+                if(e.status!==404)throw e;
+                if(process.env.INTEGRATED_PAPER_ENABLED!=='1')throw Error('Disabled runner attempted persistence');
+                await github.rest.repos.createOrUpdateFileContents({...context.repo,path,branch,message:'Append integrated paper snapshot '+name,content:bytes.toString('base64')});
+                core.info('Persisted '+name);
+              }
+            }
