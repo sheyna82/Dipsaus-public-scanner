@@ -60,6 +60,6 @@ def main():
     if not fx_rows or fx_rows[-1][0]!=session: raise RuntimeError("SIGNAL_FX_STALE")
     report=dict(signal_fx=fx_rows[-1][1],coverage=dict(blocked=blocked,eligible=eligible),session=session,captured_at=datetime.now(ZoneInfo("America/New_York")).isoformat(),market_up=market[-1]["close"]>statistics.mean(r["close"] for r in market[-50:]),market_returns={dates[j]:market[j]["close"]/market[j-1]["close"]-1 for j in range(1,len(dates))},rows=rows,trade_ready=False)
     if not dry: path.write_text(json.dumps(report,indent=2,allow_nan=False))
-    else: print(json.dumps(dict(dry_run=True,coverage=report["coverage"],signal_fx=report["signal_fx"],market_up=report["market_up"],watch=[r["symbol"] for r in rows if r["status"]=="ADAPTIVE_WATCH"])))
+    else: print(json.dumps(dict(dry_run=True,coverage=report["coverage"],signal_fx=report["signal_fx"],market_up=report["market_up"],blocked_rows=[r for r in rows if r["status"]=="DATA_BLOCKED"],watch=[r for r in rows if r["status"]=="ADAPTIVE_WATCH"])))
     print(json.dumps(dict(session=session,rows=len(rows),watch=sum(r["status"]=="ADAPTIVE_WATCH" for r in rows))))
 if __name__=="__main__": main()
