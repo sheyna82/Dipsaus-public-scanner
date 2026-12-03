@@ -18,11 +18,13 @@ def enter(state,policy,row):
     entry,fx,target,invalid=map(float,(row["fill"],row["fx"],row["target"],row["invalid"]))
     review=float(row["review"])
     if not all(math.isfinite(x) and x>0 for x in (entry,fx,target,invalid,review)):raise ValueError("Invalid quote")
-    def economics(px):
+    review_fx=float(row.get('review_fx',fx))
+    if not math.isfinite(review_fx) or review_fx<=0:raise ValueError('Invalid review FX')
+    def economics(px,rate):
         px*=1.001
-        q=math.floor(3490*fx/px)
-        return q, q*(target*.999-px)/fx-20,q*(px-invalid*.999)/fx+20
-    q,g,r=economics(entry);qr,gr,rr=economics(review)
+        q=math.floor(3490*rate/px)
+        return q, q*(target*.999-px)/rate-20,q*(px-invalid*.999)/rate+20
+    q,g,r=economics(entry,fx);qr,gr,rr=economics(review,review_fx)
     cost=q*entry*1.001/fx+10
     reason="ENTER"
     if min(q,qr)<1 or min(g,gr)<150 or min(r,rr)<=0 or g/r<2 or gr/rr<2 or min(entry,review)<=invalid:reason="FINANCIAL"
