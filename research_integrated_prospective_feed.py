@@ -24,11 +24,22 @@ def quote(symbol,now=None):
     for t,row in reversed(list(f.iterrows())):
         start=t.to_pydatetime()
         end=start+timedelta(minutes=1)
-        if bounds[0]<=start and end<=now and now-end<=timedelta(minutes=3):
+        if bounds[0]<=start and end<=now and observed-end<=timedelta(minutes=3):
             px=float(row.Close)
             if math.isfinite(px) and px>0:
                 return dict(symbol=symbol,price=px,bar_start=start.isoformat(),bar_end=end.isoformat(),observed_at=observed.isoformat(),source="Yahoo Finance 1m unadjusted close",broker_verified=False)
     raise ValueError("No fresh completed regular-session quote")
+
+def fx_quote():
+    now=datetime.now(NY)
+    f=yf.Ticker("EURUSD=X").history(period="1d",interval="1m",auto_adjust=False)
+    observed=datetime.now(NY)
+    for t,row in reversed(list(f.iterrows())):
+        end=t.to_pydatetime()+timedelta(minutes=1)
+        px=float(row.Close)
+        if end<=now and observed-end<=timedelta(minutes=3) and math.isfinite(px) and px>0:
+            return dict(rate=px,bar_end=end.isoformat(),observed_at=observed.isoformat(),source="Yahoo EURUSD 1m proxy")
+    raise ValueError("No fresh FX quote")
 
 def pair(review,fill):
     if review["symbol"]!=fill["symbol"]:raise ValueError("Symbol mismatch")
