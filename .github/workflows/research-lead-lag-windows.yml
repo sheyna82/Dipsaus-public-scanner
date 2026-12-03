@@ -1,0 +1,23 @@
+name: Research lead lag windows
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths: ['research_lead_lag_windows.py', '.github/workflows/research-lead-lag-windows.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance
+      - run: python -m py_compile research_lead_lag_windows.py
+      - run: python research_lead_lag_windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lead-lag-windows
+          path: reports/lead_lag_windows.json
