@@ -2,13 +2,21 @@ name: Sector flow proxy tests
 on:
   push:
     branches: [research/sector-flow-proxy-20261203]
+    paths:
+      - 'research_sector_flow*'
+      - 'research_sector_stock_observation.py'
+      - 'research_sector_accumulation.py'
+      - 'research_sector_expanded_financial.py'
+      - 'research_sector_financial_preview.py'
+      - 'test_research_sector_flow_proxy.py'
+      - '.github/workflows/sector-flow-proxy-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m unittest -v test_research_sector_flow_proxy
@@ -25,3 +33,10 @@ jobs:
         with:
           name: sector-stock-observation
           path: reports/sector_stock_observation.json
+      - run: python3 research_sector_expanded_financial.py
+        if: ${{ !cancelled() && hashFiles('reports/sector_stock_observation.json') != '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sector-expanded-financial
+          path: reports/sector_expanded_financial.json
