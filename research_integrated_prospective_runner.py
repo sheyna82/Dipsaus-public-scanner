@@ -23,6 +23,10 @@ def daily(symbol,sector,day):
     return stock,peers,fx
 def main():
     if os.environ.get("INTEGRATED_PAPER_ENABLED")!="1":
+        now=datetime.now(NY);bounds=session(now)
+        if bounds and bounds[0]<=now<bounds[1]:
+            for symbol in ("SPY","MSFT"):
+                print(json.dumps(dict(stock=quote(symbol),fx=fx_quote()),allow_nan=False))
         print("ACTIVATION_DISABLED");return
     now=datetime.now(NY);bounds=session(now)
     if str(now.date())<"2026-12-04" or not bounds:return
