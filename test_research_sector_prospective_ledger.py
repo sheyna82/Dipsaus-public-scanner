@@ -24,7 +24,7 @@ class LedgerTest(unittest.TestCase):
             path=root/"prospective-ledger.json"
             path.write_text(json.dumps(dict(last_processed_session=None,portfolios={k:portfolio() for k in ("fixed","corr60","down70")})))
             rows=[dict(symbol="GOOD",status="ADAPTIVE_WATCH",highs=[110],lows=[98],returns={}),dict(symbol="BAD",status="ADAPTIVE_WATCH",highs=[101],lows=[95],returns={})]
-            (folder/"2026-12-04.json").write_text(json.dumps(dict(captured_at="2026-12-04T17:30:00-05:00",market_up=True,rows=rows)))
+            (folder/"2026-12-04.json").write_text(json.dumps(dict(captured_at="2026-12-04T17:30:00-05:00",market_up=True,signal_fx=1.0,rows=rows)))
             with patch.object(m,"ROOT",root),patch.object(m,"datetime",Clock),patch.object(m.yf,"Ticker",Ticker):
                 m.main()
                 result=json.loads(path.read_text())
@@ -33,6 +33,7 @@ class LedgerTest(unittest.TestCase):
                     self.assertEqual(p["closed"][0]["symbol"],"GOOD")
                     self.assertEqual(p["closed"][0]["days"],15)
                     self.assertAlmostEqual(p["cash_eur"],49980)
+                    self.assertAlmostEqual(sum(a["capital"] for a in p["equity_marks"]),15*p["closed"][0]["cost"])
                     self.assertTrue(any(d["symbol"]=="BAD" and d["decision"]=="FINANCIAL" for d in p["decisions"]))
                 m.main()
                 self.assertEqual(result,json.loads(path.read_text()))
@@ -58,7 +59,7 @@ class LedgerTest(unittest.TestCase):
             entry=prices[-1]
             returns={dates[j].date().isoformat():prices[j]/prices[j-1]-1 for j in range(1,len(dates)-1)}
             rows=[dict(symbol="S"+str(j),status="ADAPTIVE_WATCH",highs=[entry*1.1],lows=[entry*.98],returns=returns) for j in range(8)]
-            (folder/"2026-12-04.json").write_text(json.dumps(dict(captured_at="2026-12-04T17:30:00-05:00",market_up=True,rows=rows)))
+            (folder/"2026-12-04.json").write_text(json.dumps(dict(captured_at="2026-12-04T17:30:00-05:00",market_up=True,signal_fx=1.0,market_returns=returns,rows=rows)))
             with patch.object(m,"ROOT",root),patch.object(m,"datetime",Clock),patch.object(m.yf,"Ticker",Ticker):
                 m.main()
             p=json.loads(path.read_text())["portfolios"]
@@ -67,6 +68,8 @@ class LedgerTest(unittest.TestCase):
             for k in ("corr60","down70"):
                 self.assertEqual(len(p[k]["positions"]),1)
                 self.assertEqual(sum(d["decision"]=="CORRELATION" for d in p[k]["decisions"]),7)
+                self.assertEqual(len(p[k]["correlation_counterfactuals"]),7)
+                self.assertTrue(all(a["days"]==1 for a in p[k]["correlation_counterfactuals"]))
             for v in p.values():
                 self.assertAlmostEqual(v["cash_eur"]+sum(a["cost"] for a in v["positions"]),50000)
 if __name__=="__main__": unittest.main()
