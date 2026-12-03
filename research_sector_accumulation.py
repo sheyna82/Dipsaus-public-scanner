@@ -24,3 +24,21 @@ def screen_stock(rows, sector, market, expected_session):
             "avg_dollar_turnover":turnover,"relative_sector":relative_sector,
             "relative_market":relative_market,"thresholds_calibrated":False,
             "trade_ready":False,"institutional_flow_verified":False}
+
+def adaptive_screen(rows, baseline):
+    import statistics
+    if baseline.get("status") not in ("ACCUMULATION_PROXY_WATCH","RESEARCH_REJECTED") or len(rows)<61:
+        return {"status":"DATA_BLOCKED"}
+    closes=[r["close"] for r in rows[-61:]]
+    historical=closes[:-20]
+    depths=[100*(1-historical[i]/max(historical[i-10:i+1])) for i in range(10,len(historical))]
+    typical=statistics.quantiles(depths,n=4)[2]
+    daily=statistics.median(abs(100*(b/a-1)) for a,b in zip(historical,historical[1:]))
+    recent=closes[-20:]
+    trough=min(range(1,len(recent)),key=lambda i:recent[i]/max(recent[:i]))
+    depth=100*(1-recent[trough]/max(recent[:trough]))
+    rebound=100*(recent[-1]/recent[trough]-1)
+    flags=dict(baseline["flags"])
+    flags["prior_pullback"]=depth>=typical and depth>0
+    flags["early_rebound"]=0<rebound<=max(2*daily,depth*.6)
+    return {"status":"ADAPTIVE_WATCH" if all(flags.values()) else "ADAPTIVE_REJECTED","flags":flags,"historical_pullback_q75_pct":typical,"median_abs_daily_move_pct":daily,"chronological_drawdown_pct":depth,"rebound_pct":rebound,"calibrated":False,"trade_ready":False}
