@@ -10,13 +10,15 @@ on:
       - research_integrated_prospective_cycle.py
       - research_integrated_prospective_monitor.py
       - research_integrated_prospective_training.py
+      - research_integrated_prospective_features.py
+      - research_integrated_prospective_dataset.py
       - .github/workflows/research-integrated-prospective-core.yml
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,3 +35,10 @@ jobs:
 
       - run: python research_integrated_prospective_monitor.py
       - run: if [ -f research_integrated_prospective_training.py ]; then python research_integrated_prospective_training.py --selftest; fi
+
+      - run: python research_integrated_prospective_features.py
+      - run: python research_integrated_prospective_dataset.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-training-dataset
+          path: reports/integrated_prospective_training.json
