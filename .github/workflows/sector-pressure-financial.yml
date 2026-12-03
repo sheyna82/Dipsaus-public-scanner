@@ -1,0 +1,21 @@
+name: Sector pressure financial
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths:
+      - research_sector_pressure_financial.py
+      - .github/workflows/sector-pressure-financial.yml
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yfinance
+      - run: python research_sector_pressure_financial.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pressure-financial
+          path: reports/sector_pressure_financial.json
