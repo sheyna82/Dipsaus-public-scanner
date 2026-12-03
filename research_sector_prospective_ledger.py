@@ -33,6 +33,7 @@ def main():
         rate=fx.get(prev,{}).get("close")
         if not rate or not math.isfinite(rate) or rate<=0: raise RuntimeError("FX_MISSING "+prev)
         for policy,p in ledger["portfolios"].items():
+            shadow=p.setdefault("correlation_counterfactuals",[])
             candidates=[]
             if signal:
                 if datetime.fromisoformat(signal["captured_at"]).date().isoformat()!=prev: raise RuntimeError("INVALID_CAPTURE")
@@ -63,6 +64,8 @@ def main():
                             continue
                         if statistics.correlation(x,y)>=(.6 if policy=="corr60" else .7): reason="CORRELATION"; break
                 p["decisions"].append(dict(session=day,signal=prev,symbol=s,decision=reason or "ENTER",rr=rr))
+                if reason=="CORRELATION":
+                    shadow.append(dict(symbol=s,entry_session=day,entry=entry,shares=shares,cost=cost,days=0,status="OPEN"))
                 if not reason:
                     p["cash_eur"]-=cost; p["positions"].append(dict(symbol=s,entry_session=day,entry=entry,shares=shares,cost=cost,days=0))
             close_rate=fx.get(day,{}).get("close")
@@ -75,6 +78,13 @@ def main():
                 a["days"]+=1; value=a["shares"]*close/close_rate-10; equity+=value
                 if a["days"]==15:
                     p["cash_eur"]+=value; p["positions"].remove(a); p["closed"].append(dict(a,exit_session=day,exit=close,net_pnl=value-a["cost"]))
+            for a in shadow:
+                if a["status"]!="OPEN": continue
+                close=bars(a["symbol"]).get(day,{}).get("close")
+                if not close or not math.isfinite(close) or close<=0: raise RuntimeError("COUNTERFACTUAL_MARK_MISSING "+a["symbol"])
+                a["days"]+=1
+                if a["days"]==15:
+                    a.update(status="CLOSED",exit_session=day,exit=close,net_pnl=a["shares"]*close/close_rate-10-a["cost"])
             p["equity_marks"].append(dict(session=day,equity=equity,capital=capital_today,signal_available=bool(signal)))
         ledger["last_processed_session"]=day
     path.write_text(json.dumps(ledger,indent=2,allow_nan=False))
