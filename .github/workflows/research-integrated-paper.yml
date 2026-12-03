@@ -2,7 +2,7 @@ name: Research integrated paper
 on:
   push:
     branches: [research/sector-flow-proxy-20261203]
-    paths: [.github/workflows/research-integrated-paper.yml, research_integrated_prospective_runner.py]
+    paths: [.github/workflows/research-integrated-paper.yml, research_integrated_prospective_runner.py, research/integrated-prospective/control/heartbeat.json]
   workflow_dispatch:
 permissions:
   contents: write
