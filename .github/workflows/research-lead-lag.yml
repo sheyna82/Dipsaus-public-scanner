@@ -1,0 +1,23 @@
+name: Research peer lead lag
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths: ['research_lead_lag.py', '.github/workflows/research-lead-lag.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance
+      - run: python -m py_compile research_lead_lag.py
+      - run: python research_lead_lag.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lead-lag
+          path: reports/lead_lag.json
