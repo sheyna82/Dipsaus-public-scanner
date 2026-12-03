@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: research/sector-flow-proxy-20261203
-      - run: pip install yfinance
+      - run: pip install yfinance pandas_market_calendars
       - run: python -m py_compile research_sector_prospective_signals.py research_sector_prospective_ledger.py
       - run: python -m unittest test_research_sector_prospective_ledger
       - run: python research_sector_prospective_signals.py
