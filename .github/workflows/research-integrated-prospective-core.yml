@@ -12,6 +12,7 @@ on:
       - research_integrated_prospective_training.py
       - research_integrated_prospective_features.py
       - research_integrated_prospective_dataset.py
+      - research_integrated_prospective_discovery.py
       - .github/workflows/research-integrated-prospective-core.yml
 permissions:
   contents: read
@@ -42,3 +43,5 @@ jobs:
         with:
           name: integrated-training-dataset
           path: reports/integrated_prospective_training.json
+
+      - run: python research_integrated_prospective_discovery.py
