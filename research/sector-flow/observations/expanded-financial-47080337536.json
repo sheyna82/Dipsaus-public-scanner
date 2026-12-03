@@ -1,0 +1,644 @@
+{
+  "rows": [
+    {
+      "symbol": "GE",
+      "setups": [
+        "trend_pullback_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 338.1600036621094,
+      "resistance": 343.5899963378906,
+      "invalidation": 306.0199890136719,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 11,
+          "net_profit_eur": 45.00766845403308,
+          "net_risk_eur": 335.5892549863615,
+          "net_rr": 0.13411534423491067,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 11,
+          "net_profit_eur": 35.00766845403308,
+          "net_risk_eur": 345.5892549863615,
+          "net_rr": 0.101298486422602,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 11,
+          "net_profit_eur": 20.00766845403308,
+          "net_risk_eur": 360.5892549863615,
+          "net_rr": 0.055486036195920005,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "FDX",
+      "setups": [
+        "fixed_recovery"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 323.989990234375,
+      "resistance": 328.7699890136719,
+      "invalidation": 301.1700134277344,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 11,
+          "net_profit_eur": 38.42300970956924,
+          "net_risk_eur": 241.17410892783704,
+          "net_rr": 0.15931647837482418,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 11,
+          "net_profit_eur": 28.423009709569243,
+          "net_risk_eur": 251.17410892783704,
+          "net_rr": 0.11316058741442672,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 11,
+          "net_profit_eur": 13.423009709569243,
+          "net_risk_eur": 266.17410892783704,
+          "net_rr": 0.05042943419116838,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "TMUS",
+      "setups": [
+        "consolidation_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 173.6199951171875,
+      "resistance": 174,
+      "invalidation": 160.1300048828125,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 21,
+          "net_profit_eur": -2.650804841851996,
+          "net_risk_eur": 270.89288690232445,
+          "net_rr": -0.009785435388001877,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 21,
+          "net_profit_eur": -12.650804841851997,
+          "net_risk_eur": 280.89288690232445,
+          "net_rr": -0.045037825561781104,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 21,
+          "net_profit_eur": -27.650804841851997,
+          "net_risk_eur": 295.89288690232445,
+          "net_rr": -0.09344869736926001,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "VZ",
+      "setups": [
+        "consolidation_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 47.81999969482422,
+      "resistance": 48.02000045776367,
+      "invalidation": 45.08000183105469,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 79,
+          "net_profit_eur": 4.550906568258682,
+          "net_risk_eur": 209.34650411812999,
+          "net_rr": 0.021738631783842437,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 79,
+          "net_profit_eur": -5.449093431741318,
+          "net_risk_eur": 219.34650411812999,
+          "net_rr": -0.0248423992606998,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 78,
+          "net_profit_eur": -20.633282122478768,
+          "net_risk_eur": 231.82313064828023,
+          "net_rr": -0.0890044149812789,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "XOM",
+      "setups": [
+        "consolidation_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 163.05999755859375,
+      "resistance": 171.7100067138672,
+      "invalidation": 156.6699981689453,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 23,
+          "net_profit_eur": 173.2211951019383,
+          "net_risk_eur": 145.3505301388358,
+          "net_rr": 1.1917479415897623,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 23,
+          "net_profit_eur": 163.2211951019383,
+          "net_risk_eur": 155.3505301388358,
+          "net_rr": 1.0506639079768092,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 23,
+          "net_profit_eur": 148.2211951019383,
+          "net_risk_eur": 170.3505301388358,
+          "net_rr": 0.8700952969218112,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "EOG",
+      "setups": [
+        "fixed_recovery",
+        "consolidation_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 153.4199981689453,
+      "resistance": 158.39999389648438,
+      "invalidation": 144.8300018310547,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 24,
+          "net_profit_eur": 100.07064726582561,
+          "net_risk_eur": 199.86089720802403,
+          "net_rr": 0.5007014811990346,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 24,
+          "net_profit_eur": 90.07064726582561,
+          "net_risk_eur": 209.86089720802403,
+          "net_rr": 0.42919213852661336,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 24,
+          "net_profit_eur": 75.07064726582561,
+          "net_risk_eur": 224.86089720802403,
+          "net_rr": 0.33385372111352923,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "OXY",
+      "setups": [
+        "fixed_recovery"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 56.08000183105469,
+      "resistance": 59.029998779296875,
+      "invalidation": 52.54999923706055,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 67,
+          "net_profit_eur": 172.0235909531345,
+          "net_risk_eur": 227.81166540377785,
+          "net_rr": 0.7551131793371358,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 67,
+          "net_profit_eur": 162.0235909531345,
+          "net_risk_eur": 237.81166540377785,
+          "net_rr": 0.6813105264539332,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 67,
+          "net_profit_eur": 147.0235909531345,
+          "net_risk_eur": 252.81166540377785,
+          "net_rr": 0.5815538247347721,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "DHR",
+      "setups": [
+        "consolidation_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 228.67999267578125,
+      "resistance": 232.60000610351562,
+      "invalidation": 223.25,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 16,
+          "net_profit_eur": 47.761550931379574,
+          "net_risk_eur": 90.01115411495721,
+          "net_rr": 0.5306181372853102,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 16,
+          "net_profit_eur": 37.761550931379574,
+          "net_risk_eur": 100.01115411495721,
+          "net_rr": 0.37757339434334286,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 16,
+          "net_profit_eur": 22.761550931379574,
+          "net_risk_eur": 115.01115411495721,
+          "net_rr": 0.19790733434975097,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "TSLA",
+      "setups": [
+        "trend_pullback_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "status": "DATA_BLOCKED",
+      "error": "missing_pivot"
+    },
+    {
+      "symbol": "BKNG",
+      "setups": [
+        "fixed_recovery",
+        "adaptive_recovery",
+        "consolidation_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 151.39999389648438,
+      "resistance": 152.67999267578125,
+      "invalidation": 143.5500030517578,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 25,
+          "net_profit_eur": 19.470049993709342,
+          "net_risk_eur": 190.73425255243697,
+          "net_rr": 0.1020794625671999,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 24,
+          "net_profit_eur": 8.291247993960969,
+          "net_risk_eur": 193.5048824503395,
+          "net_rr": 0.042847745694937746,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 24,
+          "net_profit_eur": -6.708752006039031,
+          "net_risk_eur": 208.5048824503395,
+          "net_rr": -0.03217551515915645,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "DUK",
+      "setups": [
+        "consolidation_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 131.30999755859375,
+      "resistance": 131.4199981689453,
+      "invalidation": 127.30999755859375,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 28,
+          "net_profit_eur": -7.163489244293341,
+          "net_risk_eur": 113.14527334498075,
+          "net_rr": -0.06331231550832717,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 28,
+          "net_profit_eur": -17.16348924429334,
+          "net_risk_eur": 123.14527334498075,
+          "net_rr": -0.139375948244569,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 28,
+          "net_profit_eur": -32.163489244293345,
+          "net_risk_eur": 138.14527334498075,
+          "net_rr": -0.2328236679077225,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "AEP",
+      "setups": [
+        "trend_pullback_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 130.2899932861328,
+      "resistance": 130.66000366210938,
+      "invalidation": 126.43000030517578,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 29,
+          "net_profit_eur": -0.11803732368868403,
+          "net_risk_eur": 113.0898294891525,
+          "net_rr": -0.001043748356699097,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 29,
+          "net_profit_eur": -10.118037323688684,
+          "net_risk_eur": 123.0898294891525,
+          "net_rr": -0.08220043333946085,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 28,
+          "net_profit_eur": -25.45879465735459,
+          "net_risk_eur": 134.53500778263003,
+          "net_rr": -0.18923546426286827,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "XEL",
+      "setups": [
+        "consolidation_watch",
+        "trend_pullback_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "entry": 82.0199966430664,
+      "resistance": 82.52999877929688,
+      "invalidation": 80.33000183105469,
+      "session": "2026-12-02",
+      "fx": 1.0858471393585205,
+      "fx_date": "2026-12-02",
+      "level_method": "historical daily pivots; not verified supply",
+      "scenarios": [
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 46,
+          "net_profit_eur": 11.605341503649349,
+          "net_risk_eur": 81.5936512007251,
+          "net_rr": 0.14223338866279606,
+          "assumed_roundtrip_cost_eur": 10,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 46,
+          "net_profit_eur": 1.605341503649349,
+          "net_risk_eur": 91.5936512007251,
+          "net_rr": 0.017526777048458137,
+          "assumed_roundtrip_cost_eur": 20,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        },
+        {
+          "status": "FINANCIAL_REJECTED",
+          "shares": 45,
+          "net_profit_eur": -13.864339833386506,
+          "net_risk_eur": 105.03726747897021,
+          "net_rr": -0.1319944831596302,
+          "assumed_roundtrip_cost_eur": 35,
+          "broker_verified": false,
+          "trade_ready": false,
+          "notify": false
+        }
+      ],
+      "status": "HISTORICAL_SCENARIO_ONLY"
+    },
+    {
+      "symbol": "PEG",
+      "setups": [
+        "trend_pullback_watch"
+      ],
+      "trade_ready": false,
+      "broker_verified": false,
+      "status": "DATA_BLOCKED",
+      "error": "missing_pivot"
+    }
+  ],
+  "trade_ready": false,
+  "notify": false,
+  "source_run": 47080337536,
+  "source_job": 144162303474
+}
