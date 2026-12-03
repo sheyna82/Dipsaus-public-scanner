@@ -1,0 +1,25 @@
+name: DIPSAUS live model preview
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths: ['research_live_model_preview.py', '.github/workflows/research-live-model-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance pandas_market_calendars
+      - run: python -m py_compile research_live_model_preview.py
+      - run: python research_live_model_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-model-preview
+          path: reports/live_model_preview.json
+          if-no-files-found: error
