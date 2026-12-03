@@ -1,0 +1,23 @@
+name: Sector exit attribution pilot
+on:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths:
+      - research_sector_portfolio_marked.py
+      - .github/workflows/sector-portfolio-marked.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yfinance
+      - run: python3 research_sector_portfolio_marked.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sector-portfolio-marked
+          path: reports/sector_portfolio_marked.json
