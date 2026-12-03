@@ -6,7 +6,7 @@ import research_sector_prospective_ledger as m
 
 class LedgerTest(unittest.TestCase):
     def test_entries_rejections_and_exit(self):
-        dates=pd.bdate_range("2026-12-03",periods=18)
+        dates=m.mcal.get_calendar("NYSE").schedule(start_date="2026-12-03",end_date="2026-12-30").index
         class Clock:
             @staticmethod
             def now(tz):
@@ -37,7 +37,7 @@ class LedgerTest(unittest.TestCase):
                 m.main()
                 self.assertEqual(result,json.loads(path.read_text()))
     def test_capacity_and_correlation(self):
-        dates=pd.bdate_range(end="2026-12-07",periods=85)
+        dates=m.mcal.get_calendar("NYSE").schedule(start_date="2026-07-01",end_date="2026-12-07").index
         prices=[100.0]
         for j in range(1,len(dates)):
             prices.append(prices[-1]*(1+(.01 if j%3==0 else -.004 if j%3==1 else -.012)))
