@@ -12,6 +12,7 @@ on:
       - research_sector_followup.py
       - research_sector_financial_preview.py
       - research_sector_financial_observation.py
+      - research_sector_position_sensitivity.py
       - research_sector_policy_sensitivity.py
       - research_sector_entry_zones.py
       - research_sector_watch_distance.py
@@ -43,6 +44,12 @@ jobs:
         with:
           name: sector-financial-observation
           path: reports/sector_financial_observation.json
+      - run: python3 research_sector_position_sensitivity.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sector-position-sensitivity
+          path: reports/sector_position_sensitivity.json
       - run: python3 research_sector_policy_sensitivity.py
       - uses: actions/upload-artifact@v4
         if: always()
