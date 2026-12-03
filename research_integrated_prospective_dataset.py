@@ -31,7 +31,7 @@ def routes(stock,peers,market):
 
 def main():
     symbols=sorted({s for ss in SAMPLE.values() for s in ss})
-    raw=yf.download(symbols+["SPY","EURUSD=X"],start="2023-01-01",end="2026-12-03",auto_adjust=True,progress=False)
+    raw=yf.download(symbols+["SPY","EURUSD=X"],start="2023-01-01",end="2026-12-03",auto_adjust=False,progress=False)
     cal=mcal.get_calendar("NYSE").schedule(start_date="2023-01-01",end_date="2026-12-02")
     raw=raw.reindex(cal.index)
     market=raw.Close.SPY;fx=raw.Close["EURUSD=X"].ffill(limit=2)
@@ -47,12 +47,13 @@ def main():
                     if i+16>=len(stock):continue
                     try:
                         f=features(stock.iloc[:i+1],peers.iloc[:i+1],market.iloc[:i+1],float(fx.iloc[i]))
+                        if f['signal_gain']<150 or f['signal_gain']/f['signal_risk']<2:continue
                         row=label(dict(f,index=i,id=f"{s}:{stock.index[i].date()}"),stock,peers,fx,cal)
                         if row:labels.append(dict(row,symbol=s,sector=sector,route=route))
                     except ValueError:continue
                 counts[s]=sum(x["symbol"]==s for x in labels)
             except Exception as e:blocked.append(dict(symbol=s,error=str(e)))
-    report=dict(labels=labels,counts=counts,blocked=blocked,source="Yahoo adjusted daily historical proxy; price-event/repricing only, no earnings-calendar route",cutoff="2026-12-02")
+    report=dict(labels=labels,counts=counts,blocked=blocked,source="Yahoo unadjusted daily historical proxy; price-event/repricing only, no earnings-calendar route",cutoff="2026-12-02")
     path=Path("reports/integrated_prospective_training.json");path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(report,allow_nan=False))
     print(json.dumps(dict(labels=len(labels),symbols=len(counts),blocked=blocked,minimum_met=len(labels)>=60)))
