@@ -4,6 +4,8 @@ on:
     branches: [research/sector-flow-proxy-20261203]
     paths:
       - research/sector-flow/heartbeat.json
+      - research_sector_intraday_recheck.py
+      - test_research_sector_intraday_recheck.py
       - research_sector_watch_loop.py
       - research_sector_followup.py
       - research_sector_financial_preview.py
@@ -25,7 +27,7 @@ jobs:
     timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest -v test_research_sector_financial_preview
+      - run: python3 -m unittest -v test_research_sector_financial_preview test_research_sector_intraday_recheck
       - run: pip install yfinance pandas-market-calendars
       - run: python3 research_sector_followup.py
       - uses: actions/upload-artifact@v4
