@@ -40,6 +40,16 @@ def main():
                 q=quote(c["symbol"]);fx=fx_quote()
                 observe(state,key,q,fx["rate"],labels)
             attempt(key,entry)
+        if any(c.get("review_quote") for c in state["pending"].values()):
+            save(state,expected_prev=head)
+            state,head=load()
+            time.sleep(180)
+            for key,c in list(state["pending"].items()):
+                if not c.get("review_quote"):continue
+                def fill():
+                    q=quote(c["symbol"]);fx=fx_quote()
+                    observe(state,key,q,fx["rate"],labels)
+                attempt(key+":fill",fill)
         for policy,p in state["portfolios"].items():
             for s,pos in list(p["positions"].items()):
                 if "exit_signal" in pos:
