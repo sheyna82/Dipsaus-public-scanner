@@ -4,11 +4,13 @@ from datetime import datetime, timezone
 import yfinance as yf
 def main():
     origin=json.loads(Path("research/sector-flow/observations/2026-12-03T085835Z.json").read_text())
+    expanded=json.loads(Path("research/sector-flow/observations/expanded-47080096604.json").read_text())
+    registered={item["symbol"]:(item,expanded) for item in expanded["rows"]}
+    registered.update({item["symbol"]:(item,origin) for item in origin["rows"] if item["status"]=="ACCUMULATION_PROXY_WATCH"})
     rows=[]
-    for item in origin["rows"]:
-        if item["status"]!="ACCUMULATION_PROXY_WATCH": continue
+    for item,record in registered.values():
         symbol=item["symbol"]
-        out={"symbol":symbol,"group":"E","first_observed_utc":origin["first_observed_utc"],"source_run":origin["source_run"],"trade_ready":False,"notify":False}
+        out={"symbol":symbol,"group":"E","first_observed_utc":record.get("first_observed_utc"),"source_run":record["source_run"],"trade_ready":False,"notify":False}
         try:
             frame=yf.Ticker(symbol).history(period="5d",interval="5m",auto_adjust=False,prepost=False)
             frame=frame.dropna(subset=["Close"])
