@@ -42,3 +42,20 @@ def adaptive_screen(rows, baseline):
     flags["prior_pullback"]=depth>=typical and depth>0
     flags["early_rebound"]=0<rebound<=max(2*daily,depth*.6)
     return {"status":"ADAPTIVE_WATCH" if all(flags.values()) else "ADAPTIVE_REJECTED","flags":flags,"historical_pullback_q75_pct":typical,"median_abs_daily_move_pct":daily,"chronological_drawdown_pct":depth,"rebound_pct":rebound,"calibrated":False,"trade_ready":False}
+
+def alternative_setups(rows, baseline):
+    import statistics
+    if baseline.get("status") not in ("ACCUMULATION_PROXY_WATCH","RESEARCH_REJECTED") or len(rows)<61:
+        return {"status":"DATA_BLOCKED"}
+    c=[r["close"] for r in rows[-61:]]
+    hist=c[:-10]
+    ranges=[100*(max(hist[i-9:i+1])/min(hist[i-9:i+1])-1) for i in range(9,len(hist))]
+    band=100*(max(c[-10:])/min(c[-10:])-1)
+    daily=statistics.median(abs(100*(b/a-1)) for a,b in zip(hist,hist[1:]))
+    liquid=baseline["flags"]["liquid"]
+    pressure=baseline["relative_market"]["signed_volume_proxy"]
+    positive=pressure is not None and pressure>0
+    trend=c[-1]>statistics.mean(c[-20:])>statistics.mean(c[-50:])
+    consolidation=liquid and positive and band<=statistics.quantiles(ranges,n=4)[0] and c[-1]>=max(c[-10:])/(1+daily/100)
+    pullback=liquid and positive and trend and min(c[-5:])<c[-6] and c[-1]>c[-2]>min(c[-5:])
+    return {"status":"OBSERVED","consolidation_watch":consolidation,"trend_pullback_watch":pullback,"band_pct":band,"calibrated":False,"trade_ready":False}
