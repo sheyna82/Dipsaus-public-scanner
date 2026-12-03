@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "protocol_commit": "70ee346c233691216c469a44be36f8585fbe4e74",
+  "first_signal": "2026-12-04",
+  "last_processed_session": null,
+  "portfolios": {
+    "fixed": {
+      "cash_eur": 50000,
+      "positions": [],
+      "closed": [],
+      "decisions": [],
+      "pending": [],
+      "equity_marks": []
+    },
+    "corr60": {
+      "cash_eur": 50000,
+      "positions": [],
+      "closed": [],
+      "decisions": [],
+      "pending": [],
+      "equity_marks": []
+    },
+    "down70": {
+      "cash_eur": 50000,
+      "positions": [],
+      "closed": [],
+      "decisions": [],
+      "pending": [],
+      "equity_marks": []
+    }
+  }
+}
