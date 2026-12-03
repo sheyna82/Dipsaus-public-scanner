@@ -22,6 +22,7 @@ jobs:
           ref: research/sector-flow-proxy-20261203
       - run: pip install yfinance
       - run: python -m py_compile research_sector_prospective_signals.py research_sector_prospective_ledger.py
+      - run: python -m unittest test_research_sector_prospective_ledger
       - run: python research_sector_prospective_signals.py
       - name: Persist signal before ledger processing
         run: |
