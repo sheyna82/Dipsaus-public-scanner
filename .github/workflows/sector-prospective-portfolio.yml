@@ -1,0 +1,43 @@
+name: Sector prospective portfolio
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/sector-flow-proxy-20261203]
+    paths:
+      - .github/workflows/sector-prospective-portfolio.yml
+permissions:
+  contents: write
+concurrency:
+  group: sector-prospective-portfolio
+  cancel-in-progress: false
+jobs:
+  prospective:
+    if: github.ref == 'refs/heads/research/sector-flow-proxy-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/sector-flow-proxy-20261203
+      - run: pip install yfinance
+      - run: python -m py_compile research_sector_prospective_signals.py research_sector_prospective_ledger.py
+      - run: python research_sector_prospective_signals.py
+      - name: Persist signal before ledger processing
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if test -d research/sector-flow/prospective-signals; then
+            git add research/sector-flow/prospective-signals
+            if ! git diff --cached --quiet; then
+              git commit -m "Record prospective signal snapshot"
+              git push origin HEAD:research/sector-flow-proxy-20261203
+            fi
+          fi
+      - run: python research_sector_prospective_ledger.py
+      - name: Persist portfolio ledger
+        run: |
+          git add research/sector-flow/prospective-ledger.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record prospective portfolio settlement"
+            git push origin HEAD:research/sector-flow-proxy-20261203
+          fi
