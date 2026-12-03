@@ -4,6 +4,7 @@ on:
     branches: [research/sector-flow-proxy-20261203]
     paths:
       - research/sector-flow/heartbeat.json
+      - research_sector_watch_loop.py
       - research_sector_followup.py
       - research_sector_financial_preview.py
       - research_sector_financial_observation.py
@@ -15,14 +16,17 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: sector-e-followup
+  cancel-in-progress: false
 jobs:
   observe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m unittest -v test_research_sector_financial_preview
-      - run: pip install yfinance
+      - run: pip install yfinance pandas-market-calendars
       - run: python3 research_sector_followup.py
       - uses: actions/upload-artifact@v4
         if: always()
@@ -53,3 +57,10 @@ jobs:
         with:
           name: sector-watch-distance
           path: reports/sector_watch_distance.json
+      - run: python3 research_sector_watch_loop.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sector-watch-history
+          path: reports/sector_watch_history.jsonl
+          if-no-files-found: ignore
