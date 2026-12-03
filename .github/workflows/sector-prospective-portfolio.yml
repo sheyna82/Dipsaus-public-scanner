@@ -5,6 +5,7 @@ on:
     branches: [research/sector-flow-proxy-20261203]
     paths:
       - .github/workflows/sector-prospective-portfolio.yml
+      - research/sector-flow/prospective-trigger.json
 permissions:
   contents: write
 concurrency:
