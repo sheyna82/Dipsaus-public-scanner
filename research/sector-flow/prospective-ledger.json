@@ -2,7 +2,7 @@
   "schema": 1,
   "protocol_commit": "70ee346c233691216c469a44be36f8585fbe4e74",
   "first_signal": "2026-12-04",
-  "last_processed_session": null,
+  "last_processed_session": "2026-12-04",
   "portfolios": {
     "fixed": {
       "cash_eur": 50000,
@@ -10,7 +10,15 @@
       "closed": [],
       "decisions": [],
       "pending": [],
-      "equity_marks": []
+      "equity_marks": [
+        {
+          "session": "2026-12-04",
+          "equity": 50000,
+          "capital": 0,
+          "signal_available": false
+        }
+      ],
+      "correlation_counterfactuals": []
     },
     "corr60": {
       "cash_eur": 50000,
@@ -18,7 +26,15 @@
       "closed": [],
       "decisions": [],
       "pending": [],
-      "equity_marks": []
+      "equity_marks": [
+        {
+          "session": "2026-12-04",
+          "equity": 50000,
+          "capital": 0,
+          "signal_available": false
+        }
+      ],
+      "correlation_counterfactuals": []
     },
     "down70": {
       "cash_eur": 50000,
@@ -26,7 +42,15 @@
       "closed": [],
       "decisions": [],
       "pending": [],
-      "equity_marks": []
+      "equity_marks": [
+        {
+          "session": "2026-12-04",
+          "equity": 50000,
+          "capital": 0,
+          "signal_available": false
+        }
+      ],
+      "correlation_counterfactuals": []
     }
   }
 }
