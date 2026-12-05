@@ -1,0 +1,16 @@
+name: Cooperative reader isolated test
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths:
+      - '.github/workflows/cooperative-reader-test.yml'
+      - 'research_cooperative_reader.py'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 research_cooperative_reader.py
