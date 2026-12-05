@@ -1,0 +1,133 @@
+{
+  "generated_at": "2026-12-05T09:12:13.425892+00:00",
+  "mode": "HISTORICAL_ONLY",
+  "results": [
+    {
+      "symbol": "NVDA",
+      "status": "BLOCKED",
+      "trade_ready": false,
+      "broker_verified": false,
+      "quantity": 27,
+      "cost_eur": 3481.71,
+      "net_gain_eur": 70.84,
+      "net_rr": 0.1746,
+      "session": "2026-12-04",
+      "price_usd": 138.80999755859375,
+      "target_usd": 143.73,
+      "invalidation_usd": 124.5,
+      "bottom_signals": 0,
+      "source": "Yahoo public daily bars + existing recovery_map",
+      "mode": "HISTORICAL_ONLY",
+      "intraday_structure": {
+        "quality": false,
+        "early_recovery_observed": false,
+        "day_low": 136.51,
+        "first_rebound_high": 140.0,
+        "higher_low": 137.22,
+        "higher_low_margin_pct": 0.52,
+        "reclaim_observed": false,
+        "path_efficiency": 0.042
+      },
+      "net_risk_eur": 405.8,
+      "financial_pass": false,
+      "reason": [
+        "NET_GAIN_BELOW_150",
+        "NET_RR_BELOW_2",
+        "RECOVERY_NOT_CONFIRMED",
+        "HISTORICAL_NOT_LIVE",
+        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+      ],
+      "fx_usd_per_eur": 1.0844104290008545,
+      "fx_bar_utc": "2026-12-03T00:00:00+00:00",
+      "assumptions": {
+        "fee_eur_each": 10,
+        "slippage_each": 0.001,
+        "spread_each": 0.001,
+        "fx_buffer_each": 0.0025
+      }
+    },
+    {
+      "symbol": "MSFT",
+      "status": "BLOCKED",
+      "trade_ready": false,
+      "broker_verified": false,
+      "quantity": 8,
+      "cost_eur": 3344.73,
+      "net_gain_eur": 99.28,
+      "net_rr": 1.268,
+      "session": "2026-12-04",
+      "price_usd": 450.0,
+      "target_usd": 470.31,
+      "invalidation_usd": 446.13,
+      "bottom_signals": 1,
+      "source": "Yahoo public daily bars + existing recovery_map",
+      "mode": "HISTORICAL_ONLY",
+      "intraday_structure": {
+        "quality": false,
+        "day_low": 446.20001220703125,
+        "first_rebound_high": 450.7900085449219
+      },
+      "net_risk_eur": 78.3,
+      "financial_pass": false,
+      "reason": [
+        "NET_GAIN_BELOW_150",
+        "NET_RR_BELOW_2",
+        "RECOVERY_NOT_CONFIRMED",
+        "HISTORICAL_NOT_LIVE",
+        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+      ],
+      "fx_usd_per_eur": 1.0844104290008545,
+      "fx_bar_utc": "2026-12-03T00:00:00+00:00",
+      "assumptions": {
+        "fee_eur_each": 10,
+        "slippage_each": 0.001,
+        "spread_each": 0.001,
+        "fx_buffer_each": 0.0025
+      }
+    },
+    {
+      "symbol": "AMZN",
+      "status": "BLOCKED",
+      "trade_ready": false,
+      "broker_verified": false,
+      "quantity": 14,
+      "cost_eur": 3310.72,
+      "net_gain_eur": -39.81,
+      "net_rr": -0.1382,
+      "session": "2026-12-04",
+      "price_usd": 254.52000427246094,
+      "target_usd": 255.28,
+      "invalidation_usd": 235.96,
+      "bottom_signals": 2,
+      "source": "Yahoo public daily bars + existing recovery_map",
+      "mode": "HISTORICAL_ONLY",
+      "intraday_structure": {
+        "quality": false,
+        "early_recovery_observed": false,
+        "day_low": 252.33,
+        "first_rebound_high": 255.86,
+        "higher_low": 252.824,
+        "higher_low_margin_pct": 0.2,
+        "reclaim_observed": false,
+        "path_efficiency": 0.033
+      },
+      "net_risk_eur": 288.11,
+      "financial_pass": false,
+      "reason": [
+        "NET_GAIN_BELOW_150",
+        "NET_RR_BELOW_2",
+        "RECOVERY_NOT_CONFIRMED",
+        "HISTORICAL_NOT_LIVE",
+        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+      ],
+      "fx_usd_per_eur": 1.0844104290008545,
+      "fx_bar_utc": "2026-12-03T00:00:00+00:00",
+      "assumptions": {
+        "fee_eur_each": 10,
+        "slippage_each": 0.001,
+        "spread_each": 0.001,
+        "fx_buffer_each": 0.0025
+      }
+    }
+  ]
+}
