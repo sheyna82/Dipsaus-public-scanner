@@ -5,12 +5,28 @@ on:
     paths:
       - '.github/workflows/cooperative-reader-test.yml'
       - 'research_cooperative_reader.py'
+      - 'research_cooperative_market_report.py'
 permissions:
-  contents: read
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: python3 research_cooperative_reader.py
+      - run: python3 research_cooperative_market_report.py
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const path='research/cooperative/report.json';
+            const bytes=require('fs').readFileSync(path);
+            const branch='research/cooperative-reader-20261205';
+            if(context.ref!=='refs/heads/'+branch) throw Error('wrong branch');
+            let sha;
+            try {sha=(await github.rest.repos.getContent({...context.repo,path,ref:branch})).data.sha;} catch(e){if(e.status!==404)throw e;}
+            const w=await github.rest.repos.createOrUpdateFileContents({...context.repo,path,branch,sha,message:'Persist isolated public market report',content:bytes.toString('base64')});
+            for(let i=0;i<6;i++){
+              try {const r=await github.rest.repos.getContent({...context.repo,path,ref:w.data.commit.sha});if(!Buffer.from(r.data.content,'base64').equals(bytes))throw Error('readback mismatch');return;}
+              catch(e){if(e.status!==404||i===5)throw e;await new Promise(r=>setTimeout(r,2000*(i+1)));}
+            }
