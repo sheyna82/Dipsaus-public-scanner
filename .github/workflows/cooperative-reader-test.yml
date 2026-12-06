@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - run: pip install exchange-calendars
       - run: python3 research_cooperative_reader.py
       - run: python3 research_cooperative_market_report.py
         env:
