@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T07:40:39.971328+00:00",
+  "generated_at": "2026-12-06T07:44:46.981450+00:00",
   "mode": "HISTORICAL_ONLY",
   "candidate_source": "https://raw.githubusercontent.com/sheyna82/Dipsaus-research/research/cooperative-generator-20261206/research/cooperative/candidates.json",
   "results": [
@@ -48,7 +48,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "MSFT",
@@ -89,7 +90,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "AMZN",
@@ -136,7 +138,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "AMD",
@@ -183,7 +186,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "AVGO",
@@ -230,7 +234,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "CAT",
@@ -277,7 +282,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "ASML",
@@ -324,7 +330,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "ASM",
@@ -370,7 +377,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "ADYEN",
@@ -416,7 +424,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "SIE",
@@ -463,7 +472,8 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
-      }
+      },
+      "portfolio_blocks": []
     },
     {
       "symbol": "IFX",
@@ -510,10 +520,23 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
-      }
+      },
+      "portfolio_blocks": []
     }
   ],
   "shortlist": [],
   "shortlist_count": 0,
+  "portfolio_guard": {
+    "open_positions": 0,
+    "max_positions": 6,
+    "remaining_slots": 6,
+    "available_cash_eur": 21000.0,
+    "active_sleeve_eur": 10000.0,
+    "budget_mode": "EXPLICIT_SIMULATED_CASH",
+    "reserved_slots": 0,
+    "remaining_slots_after_shortlist": 6,
+    "remaining_cash_after_shortlist_eur": 21000.0,
+    "active_blocks": []
+  },
   "trade_ready": false
 }
