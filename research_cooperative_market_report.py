@@ -96,6 +96,12 @@ def summary(report):
 def main():
     live=os.environ.get('COOPERATIVE_MODE')=='live'
     url=os.environ.get('COOPERATIVE_REPLAY_URL',URL)
+    if live:
+        trigger=json.loads(Path('research/cooperative/live-trigger.json').read_text())
+        import re
+        sha=trigger['research_commit']
+        if not re.fullmatch('[0-9a-f]{40}',sha): raise ValueError('invalid research commit')
+        url='https://raw.githubusercontent.com/sheyna82/Dipsaus-research/'+sha+'/research/cooperative/candidates.json'
     if live and url==URL: raise ValueError('isolated source required')
     with urllib.request.urlopen(url,timeout=15) as f: rows=json.loads(f.read(262144))
     rows=[validate(x) for x in rows]
@@ -126,4 +132,18 @@ def main():
         assert a['slippage_each']+a['spread_each']==.001 and x['cost_eur']<=3500
         assert (x['fx_usd_per_eur'] is not None)==usd
         assert x['trade_ready'] is False
-if __name__=='__main__': main()
+def live_test():
+    from datetime import timedelta
+    for symbol,venue,currency,when in [('MSFT','XNAS','USD','2026-12-04T16:30:00+00:00'),('ASML','XAMS','EUR','2026-12-04T10:30:00+00:00')]:
+        now=stamp(when)
+        x=dict(instrument=dict(symbol=symbol,venue=venue),currency=currency,source=['research'],observed_at=(now-timedelta(minutes=1)).isoformat(),expires_at=(now+timedelta(minutes=10)).isoformat())
+        fx=chart('EURUSD=X','5d','1m') if currency=='USD' else []
+        result=evaluate(x,fx,True,now)
+        assert result.get('quote_at') and result.get('quantity') is not None, result
+        assert result['trade_ready'] is False
+        assert evaluate(x,fx,True,now+timedelta(minutes=20))['reason']=='EXPIRED_OR_SYNTHETIC'
+        print('LIVE_REPLAY_PASS',symbol,result['price'],result['net_gain_eur'],result['net_rr'])
+if __name__=='__main__':
+    if os.environ.get('COOPERATIVE_TEST_LIVE')=='1': live_test()
+    main()
+
