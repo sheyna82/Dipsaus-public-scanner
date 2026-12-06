@@ -1,5 +1,5 @@
 """Isolated public historical assessment; never sends alerts or orders."""
-import json, math, urllib.request
+import json, math, urllib.request, urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 from research_cooperative_reader import URL, validate, stamp
@@ -7,22 +7,29 @@ from us_momentum_recovery_discovery import get_json, CHART, chart, intraday_stru
 from us_recovery_map import recovery_map
 from zoneinfo import ZoneInfo
 NY=ZoneInfo('America/New_York')
-def daily(symbol):
-    d=get_json(CHART+symbol,{'range':'6mo','interval':'1d'})['chart']['result'][0]
+VENUES={'XNAS':('',('NMS','NGM','NCM'),'USD','America/New_York',16,0),'XNYS':('',('NYQ',),'USD','America/New_York',16,0),'XAMS':('.AS',('AMS',),'EUR','Europe/Amsterdam',17,30),'XETR':('.DE',('GER',),'EUR','Europe/Berlin',17,30)}
+def daily(symbol,zone):
+    d=get_json(CHART+urllib.parse.quote(symbol),{'range':'6mo','interval':'1d'})['chart']['result'][0]
     q=d['indicators']['quote'][0]
     rows=[]
     for i,t in enumerate(d['timestamp']):
         vals={k:q[k][i] for k in ('open','high','low','close','volume')}
         if all(type(v) in (float,int) and math.isfinite(v) and v>0 for v in vals.values()):
-            rows.append(dict(date=datetime.fromtimestamp(t,NY).date().isoformat(),**vals))
+            rows.append(dict(date=datetime.fromtimestamp(t,zone).date().isoformat(),**vals))
     return d['meta'],rows
 def evaluate(x,fx_rows):
     symbol=x['instrument']['symbol']
     out=dict(symbol=symbol,status='BLOCKED',trade_ready=False,broker_verified=False,quantity=None,cost_eur=None,net_gain_eur=None,net_rr=None)
-    meta,rows=daily(symbol)
-    if meta.get('symbol')!=symbol or meta.get('currency')!=x['currency'] or meta.get('exchangeName') not in ('NMS','NGM','NCM') or x['instrument']['venue']!='XNAS':
+    venue=x['instrument']['venue']; suffix,exchanges,currency,tz,hour,minute=VENUES[venue]
+    ticker=symbol if not suffix or symbol.endswith(suffix) else symbol+suffix
+    zone=ZoneInfo(tz)
+    out.update(venue=venue,currency=currency,provider_symbol=ticker)
+    meta,rows=daily(ticker,zone)
+    if meta.get('symbol')!=ticker or meta.get('currency')!=x['currency'] or x['currency']!=currency or meta.get('exchangeName') not in exchanges:
         return dict(out,reason='IDENTITY_UNVERIFIED')
-    day=stamp(x['observed_at']).astimezone(NY).date().isoformat()
+    observed=stamp(x['observed_at']).astimezone(zone)
+    day=observed.date().isoformat()
+    if (observed.hour,observed.minute)<(hour,minute): return dict(out,reason='SESSION_NOT_COMPLETE')
     rows=[r for r in rows if r['date']<=day]
     if len(rows)<65 or rows[-1]['date']!=day: return dict(out,reason='MISSING_SESSION_HISTORY')
     price=rows[-1]['close']
@@ -32,17 +39,18 @@ def evaluate(x,fx_rows):
     invalid=m['recent_10d_low_invalidation_reference_usd']
     # Use FX bar from previous UTC day or earlier, never later than equity reference.
     fx=[r for r in fx_rows if datetime.fromtimestamp(r['ts'],timezone.utc).date().isoformat()<day]
-    out.update(session=day,price_usd=price,target_usd=target,invalidation_usd=invalid,bottom_signals=m['bottom_signal_count'],source='Yahoo public daily bars + existing recovery_map',mode='HISTORICAL_ONLY')
+    out.update(session=day,price=price,target=target,invalidation=invalid,bottom_signals=m['bottom_signal_count'],source='Yahoo public daily bars + existing recovery_map',mode='HISTORICAL_ONLY')
     try:
-        intra=[r for r in chart(symbol,'5d','1m') if datetime.fromtimestamp(r['ts'],NY).date().isoformat()==day and r['ts']+60<=stamp(x['observed_at']).timestamp()]
+        intra=[r for r in chart(ticker,'5d','1m') if datetime.fromtimestamp(r['ts'],zone).date().isoformat()==day and r['ts']+60<=stamp(x['observed_at']).timestamp()]
         out['intraday_structure']=intraday_structure(intra) if len(intra)>=18 else {'quality':False,'reason':'NO_SESSION_BARS'}
     except Exception as e: out['intraday_structure']={'quality':False,'reason':type(e).__name__}
-    if not fx or not target or not 0<invalid<price: return dict(out,reason='MISSING_VALID_LEVELS_OR_FX')
-    f=fx[-1]
-    if (stamp(x['observed_at'])-datetime.fromtimestamp(f['ts'],timezone.utc)).total_seconds()>4*86400: return dict(out,reason='STALE_HISTORICAL_FX')
-    rate=1/f['close']
-    # Explicit conservative research assumptions, not broker quotes.
-    fee=10; slip=.001; spread=.001; fx_buffer=.0025
+    if not target or not 0<invalid<price or (currency=='USD' and not fx): return dict(out,reason='MISSING_VALID_LEVELS_OR_FX')
+    f=fx[-1] if currency=='USD' else None
+    if f and (stamp(x['observed_at'])-datetime.fromtimestamp(f['ts'],timezone.utc)).total_seconds()>4*86400: return dict(out,reason='STALE_HISTORICAL_FX')
+    rate=1/f['close'] if f else 1
+    # User-specified fee profile; combined spread/slippage allowance per side.
+    fee=2 if currency=='USD' else 3.90
+    slip=.001; spread=0; fx_buffer=.0025 if currency=='USD' else 0
     entry=price*(1+slip+spread)*rate*(1+fx_buffer)
     qty=max(0,math.floor((3500-fee)/entry))
     cost=qty*entry+fee
@@ -57,10 +65,13 @@ def evaluate(x,fx_rows):
     if qty==0: reasons.append('NO_WHOLE_SHARE')
     if not out['intraday_structure'].get('quality'): reasons.append('RECOVERY_NOT_CONFIRMED')
     reasons+=['HISTORICAL_NOT_LIVE','BROKER_AND_EVENT_CLEARANCE_REQUIRED']
-    return dict(out,quantity=qty,cost_eur=round(cost,2),net_gain_eur=round(gain,2),net_risk_eur=round(risk,2),net_rr=round(rr,4),financial_pass=passed,reason=reasons,fx_usd_per_eur=f['close'],fx_bar_utc=datetime.fromtimestamp(f['ts'],timezone.utc).isoformat(),assumptions=dict(fee_eur_each=fee,slippage_each=slip,spread_each=spread,fx_buffer_each=fx_buffer))
+    return dict(out,quantity=qty,cost_eur=round(cost,2),net_gain_eur=round(gain,2),net_risk_eur=round(risk,2),net_rr=round(rr,4),financial_pass=passed,reason=reasons,fx_usd_per_eur=f['close'] if f else None,fx_bar_utc=datetime.fromtimestamp(f['ts'],timezone.utc).isoformat() if f else None,assumptions=dict(fee_eur_each=fee,slippage_each=slip,spread_each=spread,fx_buffer_each=fx_buffer))
 def main():
     with urllib.request.urlopen(URL,timeout=15) as f: rows=json.loads(f.read(262144))
     rows=[validate(x) for x in rows]
+    # Fixed historical test observations, independent of the shared candidate file.
+    for symbol,venue,currency,when in [('IBM','XNYS','USD','2026-12-04T21:00:00Z'),('ASML','XAMS','EUR','2026-12-04T16:30:00Z'),('SAP','XETR','EUR','2026-12-04T16:30:00Z')]:
+        rows.append(dict(instrument=dict(symbol=symbol,venue=venue),currency=currency,observed_at=when))
     fx=chart('EURUSD=X','1mo','1d')
     results=[]
     for x in rows:
@@ -69,6 +80,12 @@ def main():
     report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='HISTORICAL_ONLY',results=results)
     p=Path('research/cooperative/report.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(report,indent=2,allow_nan=False))
     print(json.dumps(report,indent=2,allow_nan=False))
-    assert {x['symbol'] for x in results}=={'NVDA','MSFT','AMZN'}
+    assert {x['symbol'] for x in results}=={'NVDA','MSFT','AMZN','IBM','ASML','SAP'}
     assert all(x.get('quantity') is not None for x in results), 'Incomplete market assessment'
+    for x in results:
+        a=x['assumptions']; usd=x['currency']=='USD'
+        assert a['fee_eur_each']==(2 if usd else 3.9) and a['fx_buffer_each']==(.0025 if usd else 0)
+        assert a['slippage_each']+a['spread_each']==.001 and x['cost_eur']<=3500
+        assert (x['fx_usd_per_eur'] is not None)==usd
+        assert x['trade_ready'] is False
 if __name__=='__main__': main()
