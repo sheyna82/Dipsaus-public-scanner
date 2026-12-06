@@ -101,6 +101,9 @@ def evaluate(x,fx_rows,live=False,now=None):
     if not target or not 0<invalid<price or (currency=='USD' and not fx): return dict(out,reason='MISSING_VALID_LEVELS_OR_FX')
     f=fx[-1] if currency=='USD' else None
     if f and not live and (stamp(x['observed_at'])-datetime.fromtimestamp(f['ts'],timezone.utc)).total_seconds()>4*86400: return dict(out,reason='STALE_HISTORICAL_FX')
+    return financial_assessment(out,price,target,invalid,currency,f,live)
+
+def financial_assessment(out,price,target,invalid,currency,f,live):
     rate=1/f['close'] if f else 1
     # User-specified fee profile; combined spread/slippage allowance per side.
     fee=2 if currency=='USD' else 3.90
@@ -141,7 +144,7 @@ def portfolio_guard(results,p):
         if x['symbol'].upper() in held: blocks.append('POSITION_ALREADY_OPEN')
         if x.get('cost_eur') is not None and money(x['cost_eur'])>cash: blocks.append('INSUFFICIENT_AVAILABLE_CASH')
         x['portfolio_blocks']=blocks
-        if not blocks and x.get('financial_pass') and x.get('intraday_structure',{}).get('quality') and x.get('event_guard',{}).get('event_clear',True): eligible.append(x)
+        if not blocks and x.get('mode')!='HISTORICAL_ONLY' and x.get('financial_pass') and x.get('intraday_structure',{}).get('quality') and x.get('event_guard',{}).get('event_clear',True): eligible.append(x)
     # Deterministic priority: highest net R/R, then gain, then instrument.
     reserved=set(held)
     for x in sorted(eligible,key=lambda x:(-x['net_rr'],-x['net_gain_eur'],x['symbol'],x['venue'])):
@@ -180,6 +183,45 @@ def portfolio_test():
     rs=rows(); selected,g=portfolio_guard(rs,q)
     assert len(selected)==1 and g['remaining_slots_after_shortlist']==0
     print('PORTFOLIO_CASH_AND_SLOTS_PASS')
+def order_ticket(x):
+    checklist=['1. Controleer actuele bied/laat-spread en koers bij DEGIRO','2. Controleer dat er geen openstaande order of positie is']
+    if 'EVENT_DATA_UNAVAILABLE' in x.get('reason',[]): checklist.append('3. Verifieer handmatig dat er geen earnings/ex-dividend binnen 48 uur zijn (twee handelsdagen)')
+    checklist += ['Controleer instrument, beurs, valuta, tick size, kosten, AutoFX en beschikbare kas; herbereken bij afwijkingen.','Stop-loss prijs is uitsluitend analytische invalidatie; plaats geen automatische stop-loss of stop-limit order.']
+    return dict(symbol=x['symbol'],provider_symbol=x['provider_symbol'],venue=x['venue'],currency=x['currency'],order_type='LIMIT',quantity=x['quantity'],limit_price=x['price'],estimated_total_eur=x['cost_eur'],stop_loss_price=x['invalidation'],take_profit_price=x['target'],net_risk_eur=x['net_risk_eur'],net_gain_eur=x['net_gain_eur'],net_rr=x['net_rr'],pre_trade_checklist=checklist,EXECUTION_MODE='MANUAL_ONLY_NO_AUTO_ORDERS')
+
+def make_shortlist(selected,live):
+    if not live: return []
+    result=[]
+    for x in selected:
+        assert x.get('mode') in ('LIVE_RESEARCH','SYNTHETIC_TEST') and x.get('quote_at')
+        x['order_ticket']=order_ticket(x)
+        result.append({k:x[k] for k in ('symbol','venue','currency','quantity','cost_eur','net_gain_eur','net_rr','order_ticket')})
+    return result
+
+def winner_simulation_test():
+    p=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
+    rows=[]
+    for symbol,provider,venue,currency,price,target,invalid,fx in [('MSFT','MSFT','XNAS','USD',400,435,394,{'close':1.10,'ts':1796657400}),('ASML','ASML.AS','XAMS','EUR',1000,1100,985,None)]:
+        out=dict(symbol=symbol,provider_symbol=provider,venue=venue,currency=currency,price=price,target=target,invalidation=invalid,mode='SYNTHETIC_TEST',quote_at='2026-12-07T15:30:00+00:00',trade_ready=False,broker_verified=False,intraday_structure={'quality':True})
+        x=financial_assessment(out,price,target,invalid,currency,fx,True)
+        g,reasons=event_guard('2026-12-21','2026-12-22','2026-12-07',venue)
+        x['event_guard']=g; x['reason']+=reasons
+        assert g['event_clear'] and not reasons and x['net_rr']>2.5 and x['net_gain_eur']>200 and x['financial_pass']
+        rows.append(x)
+    selected,guard=portfolio_guard(rows,p)
+    shortlist=make_shortlist(selected,True)
+    assert len(shortlist)==2 and guard['remaining_slots_after_shortlist']==4
+    report=dict(generated_at='2026-12-07T15:30:00+00:00',mode='SYNTHETIC_TEST',results=rows,shortlist=shortlist,portfolio_guard=guard)
+    md=summary(report)
+    assert 'No active order tickets' not in md and all(x['symbol'] in md for x in shortlist)
+    assert all(x['order_ticket']['EXECUTION_MODE']=='MANUAL_ONLY_NO_AUTO_ORDERS' for x in shortlist)
+    assert make_shortlist(selected,False)==[]
+    unknown=dict(rows[0],reason=['EVENT_DATA_UNAVAILABLE'])
+    assert any('earnings/ex-dividend' in v for v in order_ticket(unknown)['pre_trade_checklist'])
+    print('SYNTHETIC_TEST_ONLY',json.dumps(shortlist,allow_nan=False))
+    print(md)
+    print('WINNER_SIMULATION_PASS')
+
 def summary(report):
     near=[x for x in report['results'] if x.get('quantity') is not None and (x['net_rr']>=1.5 or x['net_gain_eur']>=100) and not (x.get('financial_pass') and x.get('intraday_structure',{}).get('quality'))]
     lines=['# DIPSAUS — daily research summary','',f"Generated: {report['generated_at']} | {report['mode']}",'Research only; no broker verification or alerts.','']
@@ -190,6 +232,16 @@ def summary(report):
             if isinstance(reason,list): reason=', '.join(reason)
             lines.append(f"| {x['symbol']} | {x['venue']} | {x['quantity']} | {x['cost_eur']:.2f} | {x['net_gain_eur']:.2f} | {x['net_rr']:.2f} | {reason} |")
         if not rows: lines.append('| None | | | | | | |')
+        lines.append('')
+    lines += ['## DEGIRO Order Tickets (Manual Execution Only)','']
+    if not report['shortlist']: lines += ['No active order tickets','']
+    for x in report['shortlist']:
+        t=x['order_ticket']
+        lines += [f"### {t['symbol']} | {t['provider_symbol']} | {t['venue']} | {t['currency']}",'']
+        for k,v in t.items():
+            if k=='pre_trade_checklist':
+                lines += ['Pre-trade checklist:']+['- [ ] '+item for item in v]
+            else: lines.append(f"- {k}: {v}")
         lines.append('')
     lines += ['## Upcoming events (7 calendar days)','','Historical reports do not use current calendar snapshots. Unknown dates require manual review.','']
     for x in report['results']:
@@ -233,7 +285,7 @@ def main():
         x['reason']=list(dict.fromkeys((old if isinstance(old,list) else [old])+reasons+['MANUAL_BROKER_EXECUTION_REQUIRED']))
     portfolio=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
     selected,guard=portfolio_guard(results,portfolio)
-    shortlist=[{k:x[k] for k in ('symbol','venue','currency','quantity','cost_eur','net_gain_eur','net_rr')} for x in selected]
+    shortlist=make_shortlist(selected,live)
     report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='LIVE_RESEARCH' if live else 'HISTORICAL_ONLY',candidate_source=url,results=results,shortlist=shortlist,shortlist_count=len(shortlist),portfolio_guard=guard,trade_ready=False)
     p=Path('research/cooperative/report.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(report,indent=2,allow_nan=False))
     md=summary(report); p.with_name('daily_summary.md').write_text(md)
@@ -265,6 +317,8 @@ def live_test():
         print('LIVE_REPLAY_PASS',symbol,result['price'],result['net_gain_eur'],result['net_rr'])
 if __name__=='__main__':
     event_test()
+    if os.environ.get('COOPERATIVE_TEST_WINNER')=='1' or os.environ.get('COOPERATIVE_TEST_LIVE')=='1':
+        winner_simulation_test()
     if os.environ.get('COOPERATIVE_TEST_LIVE')=='1':
         portfolio_test()
         live_test()
