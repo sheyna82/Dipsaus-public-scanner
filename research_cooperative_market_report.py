@@ -67,22 +67,28 @@ def evaluate(x,fx_rows):
     reasons+=['HISTORICAL_NOT_LIVE','BROKER_AND_EVENT_CLEARANCE_REQUIRED']
     return dict(out,quantity=qty,cost_eur=round(cost,2),net_gain_eur=round(gain,2),net_risk_eur=round(risk,2),net_rr=round(rr,4),financial_pass=passed,reason=reasons,fx_usd_per_eur=f['close'] if f else None,fx_bar_utc=datetime.fromtimestamp(f['ts'],timezone.utc).isoformat() if f else None,assumptions=dict(fee_eur_each=fee,slippage_each=slip,spread_each=spread,fx_buffer_each=fx_buffer))
 def main():
-    with urllib.request.urlopen(URL,timeout=15) as f: rows=json.loads(f.read(262144))
+    import os
+    url=os.environ.get('COOPERATIVE_REPLAY_URL',URL)
+    with urllib.request.urlopen(url,timeout=15) as f: rows=json.loads(f.read(262144))
     rows=[validate(x) for x in rows]
     # Fixed historical test observations, independent of the shared candidate file.
-    for symbol,venue,currency,when in [('IBM','XNYS','USD','2026-12-04T21:00:00Z'),('ASML','XAMS','EUR','2026-12-04T16:30:00Z'),('SAP','XETR','EUR','2026-12-04T16:30:00Z')]:
+    for symbol,venue,currency,when in ([] if url!=URL else [('IBM','XNYS','USD','2026-12-04T21:00:00Z'),('ASML','XAMS','EUR','2026-12-04T16:30:00Z'),('SAP','XETR','EUR','2026-12-04T16:30:00Z')]):
         rows.append(dict(instrument=dict(symbol=symbol,venue=venue),currency=currency,observed_at=when))
     fx=chart('EURUSD=X','1mo','1d')
     results=[]
     for x in rows:
         try: results.append(evaluate(x,fx))
         except Exception as e: results.append(dict(symbol=x['instrument']['symbol'],status='DATA_ERROR',reason=type(e).__name__,trade_ready=False))
-    report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='HISTORICAL_ONLY',results=results)
+    shortlist=[{k:x[k] for k in ('symbol','venue','currency','quantity','cost_eur','net_gain_eur','net_rr')} for x in results if x.get('financial_pass') and x.get('intraday_structure',{}).get('quality')]
+    report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='HISTORICAL_ONLY',candidate_source=url,results=results,shortlist=shortlist,shortlist_count=len(shortlist),trade_ready=False)
     p=Path('research/cooperative/report.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(report,indent=2,allow_nan=False))
     print(json.dumps(report,indent=2,allow_nan=False))
-    assert {x['symbol'] for x in results}=={'NVDA','MSFT','AMZN','IBM','ASML','SAP'}
-    assert all(x.get('quantity') is not None for x in results), 'Incomplete market assessment'
+    assert len(results)==len(rows)
+    if url==URL: assert {x['symbol'] for x in results}=={'NVDA','MSFT','AMZN','IBM','ASML','SAP'}
+    assert all(x.get('status')!='DATA_ERROR' for x in results), 'Market data failure'
+    if url==URL: assert all(x.get('quantity') is not None for x in results), 'Incomplete market assessment'
     for x in results:
+        if x.get('quantity') is None: continue
         a=x['assumptions']; usd=x['currency']=='USD'
         assert a['fee_eur_each']==(2 if usd else 3.9) and a['fx_buffer_each']==(.0025 if usd else 0)
         assert a['slippage_each']+a['spread_each']==.001 and x['cost_eur']<=3500
