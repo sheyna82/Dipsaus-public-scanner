@@ -1,6 +1,6 @@
 # DIPSAUS — daily research summary
 
-Generated: 2026-12-06T07:44:46.981450+00:00 | HISTORICAL_ONLY
+Generated: 2026-12-06T07:50:08.061614+00:00 | HISTORICAL_ONLY
 Research only; no broker verification or alerts.
 
 ## Shortlist
@@ -13,7 +13,12 @@ Research only; no broker verification or alerts.
 
 | Symbol | Venue | Shares | Cost EUR | Net gain EUR | Net R/R | Reason |
 |---|---|---:|---:|---:|---:|---|
-| MSFT | XNAS | 8 | 3333.40 | 122.07 | 2.19 | NET_GAIN_BELOW_150, RECOVERY_NOT_CONFIRMED, HISTORICAL_NOT_LIVE, BROKER_AND_EVENT_CLEARANCE_REQUIRED |
+| MSFT | XNAS | 8 | 3333.40 | 122.07 | 2.19 | NET_GAIN_BELOW_150, RECOVERY_NOT_CONFIRMED, HISTORICAL_NOT_LIVE, MANUAL_BROKER_EXECUTION_REQUIRED, EVENT_DATA_UNAVAILABLE |
+
+## Upcoming events (7 calendar days)
+
+Historical reports do not use current calendar snapshots. Unknown dates require manual review.
+
 
 ## portfolio_guard
 

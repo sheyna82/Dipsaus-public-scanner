@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T07:44:46.981450+00:00",
+  "generated_at": "2026-12-06T07:50:08.061614+00:00",
   "mode": "HISTORICAL_ONLY",
   "candidate_source": "https://raw.githubusercontent.com/sheyna82/Dipsaus-research/research/cooperative-generator-20261206/research/cooperative/candidates.json",
   "results": [
@@ -39,7 +39,8 @@
         "NET_RR_BELOW_2",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": 1.0844104290008545,
       "fx_bar_utc": "2026-12-03T00:00:00+00:00",
@@ -48,6 +49,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -81,7 +88,8 @@
         "NET_GAIN_BELOW_150",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": 1.0844104290008545,
       "fx_bar_utc": "2026-12-03T00:00:00+00:00",
@@ -90,6 +98,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -129,7 +143,8 @@
         "NET_RR_BELOW_2",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": 1.0844104290008545,
       "fx_bar_utc": "2026-12-03T00:00:00+00:00",
@@ -138,6 +153,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -177,7 +198,8 @@
         "NET_RR_BELOW_2",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": 1.0844104290008545,
       "fx_bar_utc": "2026-12-03T00:00:00+00:00",
@@ -186,6 +208,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -225,7 +253,8 @@
         "NET_RR_BELOW_2",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": 1.0844104290008545,
       "fx_bar_utc": "2026-12-03T00:00:00+00:00",
@@ -234,6 +263,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -273,7 +308,8 @@
         "NET_RR_BELOW_2",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": 1.0844104290008545,
       "fx_bar_utc": "2026-12-03T00:00:00+00:00",
@@ -282,6 +318,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0.0025
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -321,7 +363,8 @@
         "NET_RR_BELOW_2",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": null,
       "fx_bar_utc": null,
@@ -330,6 +373,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -360,7 +409,7 @@
         "higher_low": 629.8,
         "higher_low_margin_pct": 1.06,
         "reclaim_observed": true,
-        "path_efficiency": 0.134
+        "path_efficiency": 0.133
       },
       "net_risk_eur": 240.9,
       "financial_pass": false,
@@ -368,7 +417,8 @@
         "NET_GAIN_BELOW_150",
         "NET_RR_BELOW_2",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": null,
       "fx_bar_utc": null,
@@ -377,6 +427,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -407,7 +463,7 @@
         "higher_low": 843.3,
         "higher_low_margin_pct": 2.03,
         "reclaim_observed": true,
-        "path_efficiency": 0.134
+        "path_efficiency": 0.132
       },
       "net_risk_eur": 233.13,
       "financial_pass": false,
@@ -415,7 +471,8 @@
         "NET_GAIN_BELOW_150",
         "NET_RR_BELOW_2",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": null,
       "fx_bar_utc": null,
@@ -424,6 +481,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -463,7 +526,8 @@
         "NET_RR_BELOW_2",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": null,
       "fx_bar_utc": null,
@@ -472,6 +536,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     },
@@ -511,7 +581,8 @@
         "NET_RR_BELOW_2",
         "RECOVERY_NOT_CONFIRMED",
         "HISTORICAL_NOT_LIVE",
-        "BROKER_AND_EVENT_CLEARANCE_REQUIRED"
+        "MANUAL_BROKER_EXECUTION_REQUIRED",
+        "EVENT_DATA_UNAVAILABLE"
       ],
       "fx_usd_per_eur": null,
       "fx_bar_utc": null,
@@ -520,6 +591,12 @@
         "slippage_each": 0.001,
         "spread_each": 0,
         "fx_buffer_each": 0
+      },
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
       },
       "portfolio_blocks": []
     }
