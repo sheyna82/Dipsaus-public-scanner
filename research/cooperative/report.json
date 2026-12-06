@@ -1,6 +1,7 @@
 {
-  "generated_at": "2026-12-06T07:29:30.092670+00:00",
+  "generated_at": "2026-12-06T07:32:44.677011+00:00",
   "mode": "HISTORICAL_ONLY",
+  "candidate_source": "https://raw.githubusercontent.com/sheyna82/Dipsaus-research/main/research/cooperative/candidates.json",
   "results": [
     {
       "symbol": "NVDA",
@@ -278,5 +279,8 @@
         "fx_buffer_each": 0
       }
     }
-  ]
+  ],
+  "shortlist": [],
+  "shortlist_count": 0,
+  "trade_ready": false
 }
