@@ -31,10 +31,22 @@ jobs:
           test "$GITHUB_REF" = refs/heads/research/cooperative-reader-20261205
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git fetch origin research/cooperative-reader-20261205
-          git add research/cooperative/report.json research/cooperative/daily_summary.md
-          git commit -m "Persist isolated cooperative report $GITHUB_RUN_ID"
-          git rebase origin/research/cooperative-reader-20261205
-          git push origin HEAD:research/cooperative-reader-20261205
-          git fetch origin research/cooperative-reader-20261205
-          git diff --exit-code HEAD origin/research/cooperative-reader-20261205 -- research/cooperative/report.json research/cooperative/daily_summary.md
+          tmp=$(mktemp -d)
+          cp research/cooperative/{report.json,daily_summary.md} "$tmp/"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin refs/heads/research/cooperative-reader-20261205
+            git reset --hard FETCH_HEAD
+            cp "$tmp/"{report.json,daily_summary.md} research/cooperative/
+            git add research/cooperative/report.json research/cooperative/daily_summary.md
+            git commit --allow-empty -m "Persist isolated cooperative report $GITHUB_RUN_ID"
+            if git push origin HEAD:refs/heads/research/cooperative-reader-20261205; then
+              for file in report.json daily_summary.md; do
+                git show "HEAD:research/cooperative/$file" | cmp - "$tmp/$file"
+              done
+              git fetch origin refs/heads/research/cooperative-reader-20261205
+              git merge-base --is-ancestor HEAD FETCH_HEAD
+              exit 0
+            fi
+            sleep "$((attempt * 2))"
+          done
+          exit 1
