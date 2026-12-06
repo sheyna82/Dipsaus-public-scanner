@@ -1,5 +1,6 @@
 """Isolated public historical assessment; never sends alerts or orders."""
-import json, math, urllib.request, urllib.parse
+import json, math, urllib.request, urllib.parse, os
+import exchange_calendars as xc
 from datetime import datetime, timezone
 from pathlib import Path
 from research_cooperative_reader import URL, validate, stamp
@@ -17,7 +18,8 @@ def daily(symbol,zone):
         if all(type(v) in (float,int) and math.isfinite(v) and v>0 for v in vals.values()):
             rows.append(dict(date=datetime.fromtimestamp(t,zone).date().isoformat(),**vals))
     return d['meta'],rows
-def evaluate(x,fx_rows):
+def evaluate(x,fx_rows,live=False,now=None):
+    now=now or datetime.now(timezone.utc)
     symbol=x['instrument']['symbol']
     out=dict(symbol=symbol,status='BLOCKED',trade_ready=False,broker_verified=False,quantity=None,cost_eur=None,net_gain_eur=None,net_rr=None)
     venue=x['instrument']['venue']; suffix,exchanges,currency,tz,hour,minute=VENUES[venue]
@@ -29,8 +31,20 @@ def evaluate(x,fx_rows):
         return dict(out,reason='IDENTITY_UNVERIFIED')
     observed=stamp(x['observed_at']).astimezone(zone)
     day=observed.date().isoformat()
-    if (observed.hour,observed.minute)<(hour,minute): return dict(out,reason='SESSION_NOT_COMPLETE')
-    rows=[r for r in rows if r['date']<=day]
+    if live:
+        if 'synthetic' in x['source'] or not stamp(x['observed_at'])<=now<stamp(x['expires_at']): return dict(out,reason='EXPIRED_OR_SYNTHETIC')
+        cal=xc.get_calendar('XNYS' if venue=='XNAS' else venue)
+        if day!=now.astimezone(zone).date().isoformat() or not cal.is_session(day): return dict(out,reason='WRONG_SESSION')
+        op=cal.session_open(day).timestamp(); cl=cal.session_close(day).timestamp()
+        if not op<=now.timestamp()<cl: return dict(out,reason='MARKET_CLOSED')
+        intra=[r for r in chart(ticker,'5d','1m') if op<=r['ts'] and r['ts']+60<=now.timestamp()]
+        if not intra or now.timestamp()-intra[-1]['ts']-60>180: return dict(out,reason='STALE_QUOTE')
+        rows=[r for r in rows if r['date']<day]
+        rows.append(dict(date=day,open=intra[0]['close'],high=max(r['high'] for r in intra),low=min(r['low'] for r in intra),close=intra[-1]['close'],volume=sum(r['volume'] for r in intra)))
+        out.update(quote_at=datetime.fromtimestamp(intra[-1]['ts']+60,timezone.utc).isoformat(),day_high=rows[-1]['high'],day_low=rows[-1]['low'])
+    else:
+        if (observed.hour,observed.minute)<(hour,minute): return dict(out,reason='SESSION_NOT_COMPLETE')
+        rows=[r for r in rows if r['date']<=day]
     if len(rows)<65 or rows[-1]['date']!=day: return dict(out,reason='MISSING_SESSION_HISTORY')
     price=rows[-1]['close']
     m=recovery_map(rows,six_month_high=max(r['high'] for r in rows))
@@ -38,15 +52,15 @@ def evaluate(x,fx_rows):
     target=min(levels,default=None)
     invalid=m['recent_10d_low_invalidation_reference_usd']
     # Use FX bar from previous UTC day or earlier, never later than equity reference.
-    fx=[r for r in fx_rows if datetime.fromtimestamp(r['ts'],timezone.utc).date().isoformat()<day]
-    out.update(session=day,price=price,target=target,invalidation=invalid,bottom_signals=m['bottom_signal_count'],source='Yahoo public daily bars + existing recovery_map',mode='HISTORICAL_ONLY')
+    fx=[r for r in fx_rows if (0<=now.timestamp()-r['ts']-60<=180 if live else datetime.fromtimestamp(r['ts'],timezone.utc).date().isoformat()<day)]
+    out.update(session=day,price=price,target=target,invalidation=invalid,bottom_signals=m['bottom_signal_count'],source='Yahoo public daily bars + existing recovery_map',mode='LIVE_RESEARCH' if live else 'HISTORICAL_ONLY')
     try:
-        intra=[r for r in chart(ticker,'5d','1m') if datetime.fromtimestamp(r['ts'],zone).date().isoformat()==day and r['ts']+60<=stamp(x['observed_at']).timestamp()]
+        if not live: intra=[r for r in chart(ticker,'5d','1m') if datetime.fromtimestamp(r['ts'],zone).date().isoformat()==day and r['ts']+60<=stamp(x['observed_at']).timestamp()]
         out['intraday_structure']=intraday_structure(intra) if len(intra)>=18 else {'quality':False,'reason':'NO_SESSION_BARS'}
     except Exception as e: out['intraday_structure']={'quality':False,'reason':type(e).__name__}
     if not target or not 0<invalid<price or (currency=='USD' and not fx): return dict(out,reason='MISSING_VALID_LEVELS_OR_FX')
     f=fx[-1] if currency=='USD' else None
-    if f and (stamp(x['observed_at'])-datetime.fromtimestamp(f['ts'],timezone.utc)).total_seconds()>4*86400: return dict(out,reason='STALE_HISTORICAL_FX')
+    if f and not live and (stamp(x['observed_at'])-datetime.fromtimestamp(f['ts'],timezone.utc)).total_seconds()>4*86400: return dict(out,reason='STALE_HISTORICAL_FX')
     rate=1/f['close'] if f else 1
     # User-specified fee profile; combined spread/slippage allowance per side.
     fee=2 if currency=='USD' else 3.90
@@ -64,7 +78,7 @@ def evaluate(x,fx_rows):
     if rr<2: reasons.append('NET_RR_BELOW_2')
     if qty==0: reasons.append('NO_WHOLE_SHARE')
     if not out['intraday_structure'].get('quality'): reasons.append('RECOVERY_NOT_CONFIRMED')
-    reasons+=['HISTORICAL_NOT_LIVE','BROKER_AND_EVENT_CLEARANCE_REQUIRED']
+    reasons+= ([] if live else ['HISTORICAL_NOT_LIVE'])+['BROKER_AND_EVENT_CLEARANCE_REQUIRED']
     return dict(out,quantity=qty,cost_eur=round(cost,2),net_gain_eur=round(gain,2),net_risk_eur=round(risk,2),net_rr=round(rr,4),financial_pass=passed,reason=reasons,fx_usd_per_eur=f['close'] if f else None,fx_bar_utc=datetime.fromtimestamp(f['ts'],timezone.utc).isoformat() if f else None,assumptions=dict(fee_eur_each=fee,slippage_each=slip,spread_each=spread,fx_buffer_each=fx_buffer))
 def summary(report):
     near=[x for x in report['results'] if x.get('quantity') is not None and (x['net_rr']>=1.5 or x['net_gain_eur']>=100) and not (x.get('financial_pass') and x.get('intraday_structure',{}).get('quality'))]
@@ -80,20 +94,21 @@ def summary(report):
     lines += [f"Evaluated: {len(report['results'])}",'']
     return '\n'.join(lines)
 def main():
-    import os
+    live=os.environ.get('COOPERATIVE_MODE')=='live'
     url=os.environ.get('COOPERATIVE_REPLAY_URL',URL)
+    if live and url==URL: raise ValueError('isolated source required')
     with urllib.request.urlopen(url,timeout=15) as f: rows=json.loads(f.read(262144))
     rows=[validate(x) for x in rows]
     # Fixed historical test observations, independent of the shared candidate file.
     for symbol,venue,currency,when in ([] if url!=URL else [('IBM','XNYS','USD','2026-12-04T21:00:00Z'),('ASML','XAMS','EUR','2026-12-04T16:30:00Z'),('SAP','XETR','EUR','2026-12-04T16:30:00Z')]):
         rows.append(dict(instrument=dict(symbol=symbol,venue=venue),currency=currency,observed_at=when))
-    fx=chart('EURUSD=X','1mo','1d')
+    fx=chart('EURUSD=X','5d','1m') if live and any(x['currency']=='USD' for x in rows) else ([] if live else chart('EURUSD=X','1mo','1d'))
     results=[]
     for x in rows:
-        try: results.append(evaluate(x,fx))
+        try: results.append(evaluate(x,fx,live))
         except Exception as e: results.append(dict(symbol=x['instrument']['symbol'],status='DATA_ERROR',reason=type(e).__name__,trade_ready=False))
     shortlist=[{k:x[k] for k in ('symbol','venue','currency','quantity','cost_eur','net_gain_eur','net_rr')} for x in results if x.get('financial_pass') and x.get('intraday_structure',{}).get('quality')]
-    report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='HISTORICAL_ONLY',candidate_source=url,results=results,shortlist=shortlist,shortlist_count=len(shortlist),trade_ready=False)
+    report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='LIVE_RESEARCH' if live else 'HISTORICAL_ONLY',candidate_source=url,results=results,shortlist=shortlist,shortlist_count=len(shortlist),trade_ready=False)
     p=Path('research/cooperative/report.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(report,indent=2,allow_nan=False))
     md=summary(report); p.with_name('daily_summary.md').write_text(md)
     assert '## Shortlist' in md and '## Near candidates' in md
