@@ -66,6 +66,19 @@ def evaluate(x,fx_rows):
     if not out['intraday_structure'].get('quality'): reasons.append('RECOVERY_NOT_CONFIRMED')
     reasons+=['HISTORICAL_NOT_LIVE','BROKER_AND_EVENT_CLEARANCE_REQUIRED']
     return dict(out,quantity=qty,cost_eur=round(cost,2),net_gain_eur=round(gain,2),net_risk_eur=round(risk,2),net_rr=round(rr,4),financial_pass=passed,reason=reasons,fx_usd_per_eur=f['close'] if f else None,fx_bar_utc=datetime.fromtimestamp(f['ts'],timezone.utc).isoformat() if f else None,assumptions=dict(fee_eur_each=fee,slippage_each=slip,spread_each=spread,fx_buffer_each=fx_buffer))
+def summary(report):
+    near=[x for x in report['results'] if x.get('quantity') is not None and (x['net_rr']>=1.5 or x['net_gain_eur']>=100) and not (x.get('financial_pass') and x.get('intraday_structure',{}).get('quality'))]
+    lines=['# DIPSAUS — daily research summary','',f"Generated: {report['generated_at']} | {report['mode']}",'Research only; no broker verification or alerts.','']
+    for heading,rows in [('Shortlist',report['shortlist']),('Near candidates',near)]:
+        lines += ['## '+heading,'','| Symbol | Venue | Shares | Cost EUR | Net gain EUR | Net R/R | Reason |','|---|---|---:|---:|---:|---:|---|']
+        for x in rows:
+            reason=x.get('reason','Research only')
+            if isinstance(reason,list): reason=', '.join(reason)
+            lines.append(f"| {x['symbol']} | {x['venue']} | {x['quantity']} | {x['cost_eur']:.2f} | {x['net_gain_eur']:.2f} | {x['net_rr']:.2f} | {reason} |")
+        if not rows: lines.append('| None | | | | | | |')
+        lines.append('')
+    lines += [f"Evaluated: {len(report['results'])}",'']
+    return '\n'.join(lines)
 def main():
     import os
     url=os.environ.get('COOPERATIVE_REPLAY_URL',URL)
@@ -82,6 +95,10 @@ def main():
     shortlist=[{k:x[k] for k in ('symbol','venue','currency','quantity','cost_eur','net_gain_eur','net_rr')} for x in results if x.get('financial_pass') and x.get('intraday_structure',{}).get('quality')]
     report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='HISTORICAL_ONLY',candidate_source=url,results=results,shortlist=shortlist,shortlist_count=len(shortlist),trade_ready=False)
     p=Path('research/cooperative/report.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(report,indent=2,allow_nan=False))
+    md=summary(report); p.with_name('daily_summary.md').write_text(md)
+    assert '## Shortlist' in md and '## Near candidates' in md
+    assert all(x['symbol'] in md for x in shortlist)
+    print(md)
     print(json.dumps(report,indent=2,allow_nan=False))
     assert len(results)==len(rows)
     if url==URL: assert {x['symbol'] for x in results}=={'NVDA','MSFT','AMZN','IBM','ASML','SAP'}
