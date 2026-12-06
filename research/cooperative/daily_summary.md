@@ -1,6 +1,6 @@
 # DIPSAUS — daily research summary
 
-Generated: 2026-12-06T07:38:50.988127+00:00 | HISTORICAL_ONLY
+Generated: 2026-12-06T07:40:39.971328+00:00 | HISTORICAL_ONLY
 Research only; no broker verification or alerts.
 
 ## Shortlist
