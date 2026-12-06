@@ -80,6 +80,66 @@ def evaluate(x,fx_rows,live=False,now=None):
     if not out['intraday_structure'].get('quality'): reasons.append('RECOVERY_NOT_CONFIRMED')
     reasons+= ([] if live else ['HISTORICAL_NOT_LIVE'])+['BROKER_AND_EVENT_CLEARANCE_REQUIRED']
     return dict(out,quantity=qty,cost_eur=round(cost,2),net_gain_eur=round(gain,2),net_risk_eur=round(risk,2),net_rr=round(rr,4),financial_pass=passed,reason=reasons,fx_usd_per_eur=f['close'] if f else None,fx_bar_utc=datetime.fromtimestamp(f['ts'],timezone.utc).isoformat() if f else None,assumptions=dict(fee_eur_each=fee,slippage_each=slip,spread_each=spread,fx_buffer_each=fx_buffer))
+def portfolio_guard(results,p):
+    from decimal import Decimal
+    def money(v):
+        if type(v) not in (int,float) or not math.isfinite(v) or v<0: raise ValueError('invalid portfolio money')
+        return Decimal(str(v))
+    cash=money(p['available_cash_eur']); total=money(p['total_capital_eur'])
+    tranche=money(p['tranche_target_eur']); limit=p['max_positions']; positions=p['open_positions']
+    if type(limit) is not int or limit!=6 or tranche!=3500 or not isinstance(positions,list) or p['active_sleeve_pct']!=.2: raise ValueError('invalid simulation limits')
+    held=set(); invested=Decimal(0)
+    for pos in positions:
+        if not isinstance(pos['symbol'],str) or not pos['symbol'].strip() or pos['venue'] not in VENUES or type(pos['shares']) is not int or pos['shares']<=0 or money(pos['entry_price'])<=0 or money(pos['invested_eur'])<=0: raise ValueError('invalid position')
+        held.add(pos['symbol'].strip().upper()); invested+=money(pos['invested_eur'])
+    if cash+invested>total: raise ValueError('simulation exceeds capital')
+    slots=max(0,limit-len(positions)); left=slots; remaining=cash
+    eligible=[]; selected=[]
+    for x in results:
+        blocks=[]
+        if slots==0: blocks.append('MAX_POSITIONS_REACHED')
+        if x['symbol'].upper() in held: blocks.append('POSITION_ALREADY_OPEN')
+        if x.get('cost_eur') is not None and money(x['cost_eur'])>cash: blocks.append('INSUFFICIENT_AVAILABLE_CASH')
+        x['portfolio_blocks']=blocks
+        if not blocks and x.get('financial_pass') and x.get('intraday_structure',{}).get('quality'): eligible.append(x)
+    # Deterministic priority: highest net R/R, then gain, then instrument.
+    reserved=set(held)
+    for x in sorted(eligible,key=lambda x:(-x['net_rr'],-x['net_gain_eur'],x['symbol'],x['venue'])):
+        blocks=x['portfolio_blocks']; cost=money(x['cost_eur'])
+        if left==0: blocks.append('MAX_POSITIONS_REACHED')
+        if x['symbol'].upper() in reserved: blocks.append('POSITION_ALREADY_OPEN')
+        if cost>remaining: blocks.append('INSUFFICIENT_AVAILABLE_CASH')
+        if not blocks:
+            selected.append(x); left-=1; remaining-=cost; reserved.add(x['symbol'].upper())
+    for x in results:
+        if x['portfolio_blocks']:
+            old=x.get('reason',[])
+            x['reason']=(old if isinstance(old,list) else [old])+x['portfolio_blocks']
+    guard=dict(open_positions=len(positions),max_positions=limit,remaining_slots=slots,available_cash_eur=float(cash),active_sleeve_eur=float(total*Decimal(str(p['active_sleeve_pct']))),budget_mode='EXPLICIT_SIMULATED_CASH',reserved_slots=len(selected),remaining_slots_after_shortlist=left,remaining_cash_after_shortlist_eur=float(remaining),active_blocks=sorted({v for x in results for v in x['portfolio_blocks']}|({'MAX_POSITIONS_REACHED'} if slots==0 else set())))
+    return selected,guard
+def portfolio_test():
+    from copy import deepcopy
+    p=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
+    assert p==dict(total_capital_eur=50000,active_sleeve_pct=.2,max_positions=6,tranche_target_eur=3500,available_cash_eur=21000,open_positions=[])
+    def pos(s): return dict(symbol=s,venue='XNAS',shares=10,entry_price=100,invested_eur=1000)
+    def rows(): return [dict(symbol=s,venue='XNAS',currency='USD',quantity=10,cost_eur=3500,net_gain_eur=200,net_rr=3,financial_pass=True,intraday_structure={'quality':True},reason=[]) for s in ('MSFT','NVDA','AMD')]
+    for n in (0,1,6):
+        q=deepcopy(p); q['open_positions']=[pos(s) for s in ['MSFT','A','B','C','D','E'][:n]]
+        rs=rows(); selected,g=portfolio_guard(rs,q)
+        assert len(selected)=={0:3,1:2,6:0}[n]
+        for x in rs:
+            expected=(['MAX_POSITIONS_REACHED'] if n==6 else [])+(['POSITION_ALREADY_OPEN'] if n and x['symbol']=='MSFT' else [])
+            assert x['portfolio_blocks']==expected
+        print('PORTFOLIO_SCENARIO_PASS',n,json.dumps(g),[(x['symbol'],x['portfolio_blocks']) for x in rs])
+    q=deepcopy(p); q['available_cash_eur']=3499
+    rs=rows(); selected,g=portfolio_guard(rs,q)
+    assert not selected and all('INSUFFICIENT_AVAILABLE_CASH' in x['portfolio_blocks'] for x in rs)
+    q['available_cash_eur']=7000; rs=rows(); selected,g=portfolio_guard(rs,q)
+    assert len(selected)==2 and g['remaining_cash_after_shortlist_eur']==0 and 'INSUFFICIENT_AVAILABLE_CASH' in rs[1]['portfolio_blocks']
+    q=deepcopy(p); q['open_positions']=[pos(s) for s in ['A','B','C','D','E']]
+    rs=rows(); selected,g=portfolio_guard(rs,q)
+    assert len(selected)==1 and g['remaining_slots_after_shortlist']==0
+    print('PORTFOLIO_CASH_AND_SLOTS_PASS')
 def summary(report):
     near=[x for x in report['results'] if x.get('quantity') is not None and (x['net_rr']>=1.5 or x['net_gain_eur']>=100) and not (x.get('financial_pass') and x.get('intraday_structure',{}).get('quality'))]
     lines=['# DIPSAUS — daily research summary','',f"Generated: {report['generated_at']} | {report['mode']}",'Research only; no broker verification or alerts.','']
@@ -91,6 +151,8 @@ def summary(report):
             lines.append(f"| {x['symbol']} | {x['venue']} | {x['quantity']} | {x['cost_eur']:.2f} | {x['net_gain_eur']:.2f} | {x['net_rr']:.2f} | {reason} |")
         if not rows: lines.append('| None | | | | | | |')
         lines.append('')
+    g=report['portfolio_guard']
+    lines += ['## portfolio_guard','',f"Open positions: {g['open_positions']} / {g['max_positions']} | Remaining slots: {g['remaining_slots']} | Available cash: EUR {g['available_cash_eur']:.2f}",f"After shortlist: {g['remaining_slots_after_shortlist']} slots | EUR {g['remaining_cash_after_shortlist_eur']:.2f}", 'Active blocks: '+(', '.join(g['active_blocks']) or 'None'),'']
     lines += [f"Evaluated: {len(report['results'])}",'']
     return '\n'.join(lines)
 def main():
@@ -113,8 +175,10 @@ def main():
     for x in rows:
         try: results.append(evaluate(x,fx,live))
         except Exception as e: results.append(dict(symbol=x['instrument']['symbol'],status='DATA_ERROR',reason=type(e).__name__,trade_ready=False))
-    shortlist=[{k:x[k] for k in ('symbol','venue','currency','quantity','cost_eur','net_gain_eur','net_rr')} for x in results if x.get('financial_pass') and x.get('intraday_structure',{}).get('quality')]
-    report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='LIVE_RESEARCH' if live else 'HISTORICAL_ONLY',candidate_source=url,results=results,shortlist=shortlist,shortlist_count=len(shortlist),trade_ready=False)
+    portfolio=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
+    selected,guard=portfolio_guard(results,portfolio)
+    shortlist=[{k:x[k] for k in ('symbol','venue','currency','quantity','cost_eur','net_gain_eur','net_rr')} for x in selected]
+    report=dict(generated_at=datetime.now(timezone.utc).isoformat(),mode='LIVE_RESEARCH' if live else 'HISTORICAL_ONLY',candidate_source=url,results=results,shortlist=shortlist,shortlist_count=len(shortlist),portfolio_guard=guard,trade_ready=False)
     p=Path('research/cooperative/report.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(report,indent=2,allow_nan=False))
     md=summary(report); p.with_name('daily_summary.md').write_text(md)
     assert '## Shortlist' in md and '## Near candidates' in md
@@ -144,6 +208,8 @@ def live_test():
         assert evaluate(x,fx,True,now+timedelta(minutes=20))['reason']=='EXPIRED_OR_SYNTHETIC'
         print('LIVE_REPLAY_PASS',symbol,result['price'],result['net_gain_eur'],result['net_rr'])
 if __name__=='__main__':
-    if os.environ.get('COOPERATIVE_TEST_LIVE')=='1': live_test()
+    if os.environ.get('COOPERATIVE_TEST_LIVE')=='1':
+        portfolio_test()
+        live_test()
     main()
 
