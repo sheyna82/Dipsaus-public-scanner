@@ -1,0 +1,8 @@
+{
+  "total_capital_eur": 50000,
+  "active_sleeve_pct": 0.2,
+  "max_positions": 6,
+  "tranche_target_eur": 3500,
+  "available_cash_eur": 21000,
+  "open_positions": []
+}
