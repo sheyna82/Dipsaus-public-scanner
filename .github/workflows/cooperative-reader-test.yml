@@ -6,6 +6,7 @@ on:
       - '.github/workflows/cooperative-reader-test.yml'
       - 'research_cooperative_reader.py'
       - 'research_cooperative_market_report.py'
+      - 'research/cooperative/live-trigger.json'
 permissions:
   contents: write
 jobs:
@@ -18,6 +19,8 @@ jobs:
       - run: python3 research_cooperative_reader.py
       - run: python3 research_cooperative_market_report.py
         env:
+          COOPERATIVE_MODE: ${{ github.event.head_commit.message == 'Run isolated cooperative live reader' && 'live' || 'historical' }}
+          COOPERATIVE_TEST_LIVE: ${{ github.event.head_commit.message == 'Run isolated cooperative live reader' && '0' || '1' }}
           COOPERATIVE_REPLAY_URL: https://raw.githubusercontent.com/sheyna82/Dipsaus-research/research/cooperative-generator-20261206/research/cooperative/candidates.json
       - uses: actions/github-script@v7
         with:
