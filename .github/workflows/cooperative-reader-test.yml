@@ -7,6 +7,9 @@ on:
       - 'research_cooperative_reader.py'
       - 'research_cooperative_market_report.py'
       - 'research/cooperative/live-trigger.json'
+concurrency:
+  group: cooperative-reader-isolated
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -22,19 +25,14 @@ jobs:
           COOPERATIVE_MODE: ${{ github.event.head_commit.message == 'Run isolated cooperative live reader' && 'live' || 'historical' }}
           COOPERATIVE_TEST_LIVE: ${{ github.event.head_commit.message == 'Run isolated cooperative live reader' && '0' || '1' }}
           COOPERATIVE_REPLAY_URL: https://raw.githubusercontent.com/sheyna82/Dipsaus-research/research/cooperative-generator-20261206/research/cooperative/candidates.json
-      - uses: actions/github-script@v7
-        with:
-          script: |
-            for(const path of ['research/cooperative/report.json','research/cooperative/daily_summary.md']) {
-            const bytes=require('fs').readFileSync(path);
-            const branch='research/cooperative-reader-20261205';
-            if(context.ref!=='refs/heads/'+branch) throw Error('wrong branch');
-            let sha;
-            try {sha=(await github.rest.repos.getContent({...context.repo,path,ref:branch})).data.sha;} catch(e){if(e.status!==404)throw e;}
-            const w=await github.rest.repos.createOrUpdateFileContents({...context.repo,path,branch,sha,message:'Persist isolated public market report',content:bytes.toString('base64')});
-            for(let i=0;i<6;i++){
-              try {const r=await github.rest.repos.getContent({...context.repo,path,ref:w.data.commit.sha});if(!Buffer.from(r.data.content,'base64').equals(bytes))throw Error('readback mismatch');break;}
-              catch(e){if(e.status!==404||i===5)throw e;await new Promise(r=>setTimeout(r,2000*(i+1)));}
-            }
-
-            }
+      - run: |
+          test "$GITHUB_REF" = refs/heads/research/cooperative-reader-20261205
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git fetch origin research/cooperative-reader-20261205
+          git add research/cooperative/report.json research/cooperative/daily_summary.md
+          git commit -m "Persist isolated cooperative report $GITHUB_RUN_ID"
+          git rebase origin/research/cooperative-reader-20261205
+          git push origin HEAD:research/cooperative-reader-20261205
+          git fetch origin research/cooperative-reader-20261205
+          git diff --exit-code HEAD origin/research/cooperative-reader-20261205 -- research/cooperative/report.json research/cooperative/daily_summary.md
