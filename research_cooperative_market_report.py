@@ -18,6 +18,46 @@ def daily(symbol,zone):
         if all(type(v) in (float,int) and math.isfinite(v) and v>0 for v in vals.values()):
             rows.append(dict(date=datetime.fromtimestamp(t,zone).date().isoformat(),**vals))
     return d['meta'],rows
+def event_guard(earnings, dividend, day, venue):
+    from datetime import date
+    today=date.fromisoformat(day)
+    cal=xc.get_calendar('XNYS' if venue=='XNAS' else venue)
+    dates=[]
+    for value in (earnings,dividend):
+        try:
+            d=date.fromisoformat(value)
+            dates.append(d if d>=today else None)
+        except (ValueError,TypeError): dates.append(None)
+    known=[d for d in dates if d is not None]
+    distance=min(((d-today).days for d in known),default=None)
+    blocked=any(len(cal.sessions_in_range(day,d.isoformat()))-int(cal.is_session(day))<=2 for d in known)
+    reasons=(['EVENT_WITHIN_48H'] if blocked else [])+(['EVENT_DATA_UNAVAILABLE'] if None in dates else [])
+    return dict(next_earnings_date=dates[0].isoformat() if dates[0] else None,ex_dividend_date=dates[1].isoformat() if dates[1] else None,days_to_next_event=distance,event_clear=not blocked),reasons
+
+def public_events(ticker,zone):
+    try:
+        data=get_json('https://query1.finance.yahoo.com/v10/finance/quoteSummary/'+urllib.parse.quote(ticker),{'modules':'calendarEvents'})
+        c=data['quoteSummary']['result'][0]['calendarEvents']
+        def parse(v):
+            raw=v.get('raw') if isinstance(v,dict) else None
+            return datetime.fromtimestamp(raw,timezone.utc).date().isoformat() if type(raw) in (int,float) else None
+        earnings=[parse(v) for v in c.get('earnings',{}).get('earningsDate',[])]
+        return min((v for v in earnings if v),default=None),parse(c.get('exDividendDate'))
+    except Exception:
+        return None,None
+
+def event_test():
+    day='2026-12-07'
+    for earnings,dividend,expected,clear in [('2026-12-08','2026-12-21','EVENT_WITHIN_48H',False),('2026-12-21','2026-12-22',None,True),(None,None,'EVENT_DATA_UNAVAILABLE',True),('2026-12-21','2026-12-09','EVENT_WITHIN_48H',False)]:
+        g,r=event_guard(earnings,dividend,day,'XNAS')
+        assert g['event_clear']==clear and (expected in r if expected else not r)
+    g,r=event_guard('2026-12-14',None,'2026-12-11','XNAS')
+    assert not g['event_clear'] and 'EVENT_WITHIN_48H' in r
+    p=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
+    row=dict(symbol='MSFT',venue='XNAS',cost_eur=3500,net_gain_eur=200,net_rr=3,financial_pass=True,intraday_structure={'quality':True},event_guard=g,reason=r)
+    assert not portfolio_guard([row],p)[0]
+    print('EVENT_GUARD_TEST_PASS')
+
 def evaluate(x,fx_rows,live=False,now=None):
     now=now or datetime.now(timezone.utc)
     symbol=x['instrument']['symbol']
@@ -78,7 +118,7 @@ def evaluate(x,fx_rows,live=False,now=None):
     if rr<2: reasons.append('NET_RR_BELOW_2')
     if qty==0: reasons.append('NO_WHOLE_SHARE')
     if not out['intraday_structure'].get('quality'): reasons.append('RECOVERY_NOT_CONFIRMED')
-    reasons+= ([] if live else ['HISTORICAL_NOT_LIVE'])+['BROKER_AND_EVENT_CLEARANCE_REQUIRED']
+    reasons+= ([] if live else ['HISTORICAL_NOT_LIVE'])+['MANUAL_BROKER_EXECUTION_REQUIRED']
     return dict(out,quantity=qty,cost_eur=round(cost,2),net_gain_eur=round(gain,2),net_risk_eur=round(risk,2),net_rr=round(rr,4),financial_pass=passed,reason=reasons,fx_usd_per_eur=f['close'] if f else None,fx_bar_utc=datetime.fromtimestamp(f['ts'],timezone.utc).isoformat() if f else None,assumptions=dict(fee_eur_each=fee,slippage_each=slip,spread_each=spread,fx_buffer_each=fx_buffer))
 def portfolio_guard(results,p):
     from decimal import Decimal
@@ -101,7 +141,7 @@ def portfolio_guard(results,p):
         if x['symbol'].upper() in held: blocks.append('POSITION_ALREADY_OPEN')
         if x.get('cost_eur') is not None and money(x['cost_eur'])>cash: blocks.append('INSUFFICIENT_AVAILABLE_CASH')
         x['portfolio_blocks']=blocks
-        if not blocks and x.get('financial_pass') and x.get('intraday_structure',{}).get('quality'): eligible.append(x)
+        if not blocks and x.get('financial_pass') and x.get('intraday_structure',{}).get('quality') and x.get('event_guard',{}).get('event_clear',True): eligible.append(x)
     # Deterministic priority: highest net R/R, then gain, then instrument.
     reserved=set(held)
     for x in sorted(eligible,key=lambda x:(-x['net_rr'],-x['net_gain_eur'],x['symbol'],x['venue'])):
@@ -151,6 +191,12 @@ def summary(report):
             lines.append(f"| {x['symbol']} | {x['venue']} | {x['quantity']} | {x['cost_eur']:.2f} | {x['net_gain_eur']:.2f} | {x['net_rr']:.2f} | {reason} |")
         if not rows: lines.append('| None | | | | | | |')
         lines.append('')
+    lines += ['## Upcoming events (7 calendar days)','','Historical reports do not use current calendar snapshots. Unknown dates require manual review.','']
+    for x in report['results']:
+        e=x.get('event_guard',{})
+        if e.get('days_to_next_event') is not None and e['days_to_next_event']<=7:
+            lines.append(f"- {x['symbol']}: earnings {e['next_earnings_date'] or 'unknown'}, ex-dividend {e['ex_dividend_date'] or 'unknown'}; next event in {e['days_to_next_event']} days")
+    lines.append('')
     g=report['portfolio_guard']
     lines += ['## portfolio_guard','',f"Open positions: {g['open_positions']} / {g['max_positions']} | Remaining slots: {g['remaining_slots']} | Available cash: EUR {g['available_cash_eur']:.2f}",f"After shortlist: {g['remaining_slots_after_shortlist']} slots | EUR {g['remaining_cash_after_shortlist_eur']:.2f}", 'Active blocks: '+(', '.join(g['active_blocks']) or 'None'),'']
     lines += [f"Evaluated: {len(report['results'])}",'']
@@ -175,6 +221,16 @@ def main():
     for x in rows:
         try: results.append(evaluate(x,fx,live))
         except Exception as e: results.append(dict(symbol=x['instrument']['symbol'],status='DATA_ERROR',reason=type(e).__name__,trade_ready=False))
+    for x in results:
+        venue=x.get('venue') or next(r['instrument']['venue'] for r in rows if r['instrument']['symbol']==x['symbol'])
+        zone=ZoneInfo(VENUES[venue][3])
+        day=datetime.now(timezone.utc).astimezone(zone).date().isoformat()
+        # Current calendar snapshots cannot establish historical point-in-time knowledge.
+        dates=public_events(x['provider_symbol'],zone) if live and x.get('provider_symbol') else (None,None)
+        g,reasons=event_guard(*dates,day,venue)
+        x['event_guard']=g
+        old=x.get('reason',[])
+        x['reason']=list(dict.fromkeys((old if isinstance(old,list) else [old])+reasons+['MANUAL_BROKER_EXECUTION_REQUIRED']))
     portfolio=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
     selected,guard=portfolio_guard(results,portfolio)
     shortlist=[{k:x[k] for k in ('symbol','venue','currency','quantity','cost_eur','net_gain_eur','net_rr')} for x in selected]
@@ -208,6 +264,7 @@ def live_test():
         assert evaluate(x,fx,True,now+timedelta(minutes=20))['reason']=='EXPIRED_OR_SYNTHETIC'
         print('LIVE_REPLAY_PASS',symbol,result['price'],result['net_gain_eur'],result['net_rr'])
 if __name__=='__main__':
+    event_test()
     if os.environ.get('COOPERATIVE_TEST_LIVE')=='1':
         portfolio_test()
         live_test()
