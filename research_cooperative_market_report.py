@@ -19,7 +19,7 @@ def daily(symbol,zone):
         if all(type(v) in (float,int) and math.isfinite(v) and v>0 for v in vals.values()):
             rows.append(dict(date=datetime.fromtimestamp(t,zone).date().isoformat(),**vals))
     return d['meta'],rows
-def event_guard(earnings, dividend, day, venue):
+def event_guard(earnings, dividend, day, venue, source=None):
     from datetime import date
     today=date.fromisoformat(day)
     cal=xc.get_calendar('XNYS' if venue=='XNAS' else venue)
@@ -29,23 +29,48 @@ def event_guard(earnings, dividend, day, venue):
             d=date.fromisoformat(value)
             dates.append(d if d>=today else None)
         except (ValueError,TypeError): dates.append(None)
+    if dates[1] == today: # Same-day event remains a hard block.
+        pass
     known=[d for d in dates if d is not None]
     distance=min(((d-today).days for d in known),default=None)
     blocked=any((d-today).days<=2 or len(cal.sessions_in_range(day,d.isoformat()))-int(cal.is_session(day))<=2 for d in known)
-    reasons=(['EVENT_WITHIN_48H'] if blocked else [])+(['EVENT_DATA_UNAVAILABLE'] if None in dates else [])
-    return dict(next_earnings_date=dates[0].isoformat() if dates[0] else None,ex_dividend_date=dates[1].isoformat() if dates[1] else None,days_to_next_event=distance,event_clear=not blocked and None not in dates),reasons
+    source=source or {}
+    dividend_manual=dates[1] is None and dates[0] is not None and source.get('status')=='OK'
+    unavailable=dates[0] is None or (dates[1] is None and not dividend_manual) or source.get('status')=='SOURCE_ERROR'
+    reasons=(['EVENT_WITHIN_48H'] if blocked else [])+(['EVENT_DATA_UNAVAILABLE'] if unavailable else [])
+    return dict(next_earnings_date=dates[0].isoformat() if dates[0] else None,ex_dividend_date=dates[1].isoformat() if dates[1] else None,days_to_next_event=distance,event_clear=not blocked and not unavailable,dividend_status='NOT_ANNOUNCED' if dividend_manual else ('KNOWN_DATE' if dates[1] else 'UNKNOWN'),earnings_status='KNOWN_DATE' if dates[0] else 'UNKNOWN',source=source,warnings=['DIVIDEND_VERIFY_MANUAL'] if dividend_manual else []),reasons
 
 def public_events(ticker,zone):
+    import subprocess,sys,time
+    started=time.monotonic()
+    source=dict(provider='yfinance==0.2.66',queried_at=datetime.now(timezone.utc).isoformat())
+    code="""import yfinance as yf, sys, json
+from datetime import date
+t=yf.Ticker(sys.argv[1])
+c=t.calendar
+e=c.get('Earnings Date', [])
+e=[str(v)[:10] for v in e if str(v)[:10]>=sys.argv[2]]
+if not e:
+    f=t.get_earnings_dates(limit=8)
+    e=[] if f is None else [str(v)[:10] for v in f.index if str(v)[:10]>=sys.argv[2]]
+print(json.dumps(dict(earnings=min(e,default=None),dividend=str(c.get('Ex-Dividend Date'))[:10] if c.get('Ex-Dividend Date') else None)))
+"""
     try:
-        data=get_json('https://query1.finance.yahoo.com/v10/finance/quoteSummary/'+urllib.parse.quote(ticker),{'modules':'calendarEvents'})
-        c=data['quoteSummary']['result'][0]['calendarEvents']
-        def parse(v):
-            raw=v.get('raw') if isinstance(v,dict) else None
-            return datetime.fromtimestamp(raw,timezone.utc).date().isoformat() if type(raw) in (int,float) else None
-        earnings=[parse(v) for v in c.get('earnings',{}).get('earningsDate',[])]
-        return min((v for v in earnings if v),default=None),parse(c.get('exDividendDate'))
-    except Exception:
-        return None,None
+        p=subprocess.run([sys.executable,'-c',code,ticker,datetime.now(zone).date().isoformat()],capture_output=True,text=True,timeout=3)
+        if p.returncode or p.stderr.strip(): raise RuntimeError((p.stderr or p.stdout)[:500])
+        d=json.loads(p.stdout)
+        source.update(status='OK',elapsed_seconds=round(time.monotonic()-started,3))
+        return d['earnings'],d['dividend'],source
+    except Exception as e:
+        source.update(status='SOURCE_ERROR',error_type=type(e).__name__,error=str(e)[:500],elapsed_seconds=round(time.monotonic()-started,3))
+        return None,None,source
+
+def quote_fresh(x,now):
+    try:
+        age=(now-stamp(x['quote_at'])).total_seconds()/60
+        return 0<=age<=MAX_CLOSED_BAR_AGE_MINUTES[x['venue']]
+    except (KeyError,ValueError,TypeError):
+        return False
 
 def event_test():
     day='2026-12-07'
@@ -57,6 +82,13 @@ def event_test():
     p=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
     row=dict(symbol='MSFT',venue='XNAS',cost_eur=3500,net_gain_eur=200,net_rr=3,financial_pass=True,intraday_structure={'quality':True},event_guard=g,reason=r)
     assert not portfolio_guard([row],p)[0]
+    g,r=event_guard('2027-02-24','2026-12-02',day,'XNAS',{'status':'OK'})
+    assert g['event_clear'] and g['warnings']==['DIVIDEND_VERIFY_MANUAL']
+    assert not event_guard('2026-12-09','2026-09-21',day,'XNAS',{'status':'OK'})[0]['event_clear']
+    assert not event_guard('2027-02-24',None,day,'XNAS',{'status':'SOURCE_ERROR'})[0]['event_clear']
+    assert not event_guard(None,None,day,'XNAS',{'status':'OK'})[0]['event_clear']
+    assert not event_guard('2027-02-24',day,day,'XNAS',{'status':'OK'})[0]['event_clear']
+    assert not quote_fresh({'venue':'XNAS','quote_at':'2026-12-07T15:00:00Z'},stamp('2026-12-07T15:03:01Z'))
     print('EVENT_GUARD_TEST_PASS')
 
 def evaluate(x,fx_rows,live=False,now=None):
@@ -148,7 +180,7 @@ def portfolio_guard(results,p):
         if x['symbol'].upper() in held: blocks.append('POSITION_ALREADY_OPEN')
         if x.get('cost_eur') is not None and money(x['cost_eur'])>cash: blocks.append('INSUFFICIENT_AVAILABLE_CASH')
         x['portfolio_blocks']=blocks
-        if not blocks and x.get('mode')!='HISTORICAL_ONLY' and x.get('financial_pass') and x.get('intraday_structure',{}).get('quality') and x.get('event_guard',{}).get('event_clear',True): eligible.append(x)
+        if not blocks and x.get('mode')!='HISTORICAL_ONLY' and x.get('financial_pass') and x.get('intraday_structure',{}).get('quality') and x.get('event_guard',{}).get('event_clear',False): eligible.append(x)
     # Deterministic priority: highest net R/R, then gain, then instrument.
     reserved=set(held)
     for x in sorted(eligible,key=lambda x:(-x['net_rr'],-x['net_gain_eur'],x['symbol'],x['venue'])):
@@ -169,7 +201,7 @@ def portfolio_test():
     p=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
     assert p==dict(total_capital_eur=50000,active_sleeve_pct=.2,max_positions=6,tranche_target_eur=3500,available_cash_eur=21000,open_positions=[])
     def pos(s): return dict(symbol=s,venue='XNAS',shares=10,entry_price=100,invested_eur=1000)
-    def rows(): return [dict(symbol=s,venue='XNAS',currency='USD',quantity=10,cost_eur=3500,net_gain_eur=200,net_rr=3,financial_pass=True,intraday_structure={'quality':True},reason=[]) for s in ('MSFT','NVDA','AMD')]
+    def rows(): return [dict(symbol=s,venue='XNAS',currency='USD',quantity=10,cost_eur=3500,net_gain_eur=200,net_rr=3,financial_pass=True,intraday_structure={'quality':True},event_guard={'event_clear':True},reason=[]) for s in ('MSFT','NVDA','AMD')]
     for n in (0,1,6):
         q=deepcopy(p); q['open_positions']=[pos(s) for s in ['MSFT','A','B','C','D','E'][:n]]
         rs=rows(); selected,g=portfolio_guard(rs,q)
@@ -191,6 +223,7 @@ def order_ticket(x):
     checklist=['1. Controleer actuele bied/laat-spread en koers bij DEGIRO','2. Controleer dat er geen openstaande order of positie is']
     if x['venue'] in ('XAMS','XETR'): checklist.append('Vertraagde EU-onderzoeksdata; geen actuele instapprijs. Verplichte handmatige brokerverificatie bij DEGIRO.')
     if 'EVENT_DATA_UNAVAILABLE' in x.get('reason',[]): checklist.append('3. Verifieer handmatig dat er geen earnings/ex-dividend binnen 48 uur zijn (twee handelsdagen)')
+    if 'DIVIDEND_VERIFY_MANUAL' in x.get('warnings',[]): checklist.append('DIVIDEND_VERIFY_MANUAL: controleer toekomstige ex-dividenddatum handmatig bij de onderneming of DEGIRO.')
     checklist += ['Controleer instrument, beurs, valuta, tick size, kosten, AutoFX en beschikbare kas; herbereken bij afwijkingen.','Stop-loss prijs is uitsluitend analytische invalidatie; plaats geen automatische stop-loss of stop-limit order.']
     return dict(trade_ready=False,broker_verified=False,symbol=x['symbol'],provider_symbol=x['provider_symbol'],venue=x['venue'],currency=x['currency'],order_type='LIMIT',quantity=x['quantity'],limit_price=x['price'],estimated_total_eur=x['cost_eur'],stop_loss_price=x['invalidation'],take_profit_price=x['target'],net_risk_eur=x['net_risk_eur'],net_gain_eur=x['net_gain_eur'],net_rr=x['net_rr'],pre_trade_checklist=checklist,EXECUTION_MODE='MANUAL_ONLY_NO_AUTO_ORDERS')
 
@@ -286,12 +319,18 @@ def main():
         zone=ZoneInfo(VENUES[venue][3])
         day=datetime.now(timezone.utc).astimezone(zone).date().isoformat()
         # Current calendar snapshots cannot establish historical point-in-time knowledge.
-        dates=public_events(x['provider_symbol'],zone) if live and x.get('provider_symbol') else (None,None)
-        g,reasons=event_guard(*dates,day,venue)
+        earnings,dividend,source=public_events(x['provider_symbol'],zone) if live and x.get('financial_pass') and x.get('provider_symbol') else (None,None,{'status':'NOT_QUERIED'})
+        g,reasons=event_guard(earnings,dividend,day,venue,source)
         x['event_guard']=g
-        x['warnings']=['Event-kalender onbekend: handmatig controleren'] if 'EVENT_DATA_UNAVAILABLE' in reasons else []
+        x['warnings']=g['warnings']+(['Event-kalender onbekend: handmatig controleren'] if 'EVENT_DATA_UNAVAILABLE' in reasons else [])
         old=x.get('reason',[])
         x['reason']=list(dict.fromkeys((old if isinstance(old,list) else [old])+reasons+['MANUAL_BROKER_EXECUTION_REQUIRED']))
+    if live:
+        now=datetime.now(timezone.utc)
+        for x in results:
+            if x.get('financial_pass') and not quote_fresh(x,now):
+                x['event_guard']['event_clear']=False
+                x['reason'].append('STALE_QUOTE_AFTER_EVENT')
     portfolio=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
     selected,guard=portfolio_guard(results,portfolio)
     shortlist=make_shortlist(selected,live)
