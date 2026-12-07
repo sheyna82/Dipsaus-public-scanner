@@ -1,0 +1,35 @@
+name: Cooperative event source probe
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/cooperative-event-source-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yfinance==0.2.66
+      - run: |
+          python - <<'PY'
+          import subprocess, sys, json, time
+          code = """import yfinance as yf, sys, json
+          t=yf.Ticker(sys.argv[1])
+          c=t.calendar
+          e=c.get('Earnings Date', [])
+          if not e:
+              f=t.get_earnings_dates(limit=8)
+              e=[] if f is None else list(f.index)
+          print(json.dumps(dict(earnings=e, dividend=c.get('Ex-Dividend Date'), calendar=c),default=str))
+          """
+          for s in 'NVDA AMD AVGO CAT ASML.AS ASM.AS ADYEN.AS DTE.DE IFX.DE'.split():
+              start=time.monotonic()
+              try:
+                  p=subprocess.run([sys.executable,'-c',code,s],capture_output=True,text=True,timeout=3)
+                  result=dict(exit=p.returncode,stdout=p.stdout,stderr=p.stderr)
+              except subprocess.TimeoutExpired:
+                  result=dict(error='TIMEOUT')
+              print('EVENT_PROBE',s,round(time.monotonic()-start,3),json.dumps(result),flush=True)
+          PY
