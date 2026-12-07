@@ -1,6 +1,6 @@
 # DIPSAUS — daily research summary
 
-Generated: 2026-12-07T15:46:16.780702+00:00 | LIVE_RESEARCH
+Generated: 2026-12-07T15:50:33.015914+00:00 | HISTORICAL_ONLY
 Research only; no broker verification or alerts.
 
 ## Shortlist
@@ -13,7 +13,7 @@ Research only; no broker verification or alerts.
 
 | Symbol | Venue | Shares | Cost EUR | Net gain EUR | Net R/R | Reason |
 |---|---|---:|---:|---:|---:|---|
-| NVDA | XNAS | 28 | 3389.95 | 231.73 | 1.61 | NET_RR_BELOW_2, RECOVERY_NOT_CONFIRMED, MANUAL_BROKER_EXECUTION_REQUIRED, EVENT_DATA_UNAVAILABLE |
+| None | | | | | | |
 
 ## DEGIRO Order Tickets (Manual Execution Only)
 
