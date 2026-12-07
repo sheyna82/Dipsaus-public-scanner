@@ -1,0 +1,48 @@
+name: Cooperative invalidation shadow V1
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/research-invalidation-shadow-v1.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install exchange-calendars
+      - run: |
+          python - <<'PY'
+          import json, urllib.request, math
+          from zoneinfo import ZoneInfo
+          import research_cooperative_market_report as m
+          def shadow(rows, price, old):
+              # Completed sessions only; two bars on either side confirm a pivot.
+              r=sorted(rows,key=lambda x:x['date'])
+              if len(r)<22 or len({x['date'] for x in r})!=len(r):
+                  return dict(status='INSUFFICIENT_HISTORY',level=None)
+              tr=[max(b['high']-b['low'],abs(b['high']-a['close']),abs(b['low']-a['close'])) for a,b in zip(r,r[1:])]
+              atr=sum(tr[-14:])/14
+              piv=[i for i in range(len(r)-20,len(r)-2) if all(r[i]['low']<r[j]['low'] for j in (i-2,i-1,i+1,i+2))]
+              if not piv: return dict(status='NO_CONFIRMED_PIVOT',level=None,atr14=atr)
+              i=piv[-1]; low=r[i]['low']
+              level=min(low-.25*atr,price*.985)
+              result=dict(status='VALID' if 0<level<price and level>old and min(b['low'] for b in r[i+1:])>level else 'NO_TIGHTER_VALID_LEVEL',level=level,pivot_date=r[i]['date'],pivot_low=low,confirmation_date=r[i+2]['date'],atr14=atr,buffer=.25*atr,higher_low=len(piv)>1 and low>r[piv[-2]]['low'])
+              return result
+          with urllib.request.urlopen('https://raw.githubusercontent.com/sheyna82/Dipsaus-public-scanner/5f936868/research/cooperative/report.json',timeout=15) as f: candidates=json.load(f)['results']
+          assert len(candidates)==8
+          for x in candidates:
+              meta,rows=m.daily(x['provider_symbol'],ZoneInfo(m.VENUES[x['venue']][3]))
+              assert meta['symbol']==x['provider_symbol'] and meta['currency']==x['currency']
+              rows=[r for r in rows if r['date']<x['session']]
+              fx=dict(close=x['fx_usd_per_eur'],ts=m.stamp(x['fx_bar_utc']).timestamp()) if x['fx_usd_per_eur'] else None
+              v=m.structural_shadow_v2(rows+[dict(date=x['session'],high=x['day_high'],low=x['day_low'],close=x['price'])],x['price'],x['target'],x['invalidation'],x['currency'],fx,x)
+              s=shadow(rows,x['price'],x['invalidation'])
+              valid=s['status']=='VALID' and x['day_low']>s['level']
+              if s['status']=='VALID' and not valid: s['status']='SESSION_ALREADY_BREACHED'
+              a=m.financial_assessment(dict(x),x['price'],v['target'],s['level'],x['currency'],fx,False) if valid else None
+              if valid:
+                  assert s['level']<x['price'] and s['level']<=x['price']*.985 and s['level']>x['invalidation']
+              print('INVALIDATION_COMPARE',json.dumps(dict(symbol=x['symbol'],currency=x['currency'],price=x['price'],target=v['target'],old=x['invalidation'],old_pct=v['invalidation_distance_pct'],structure=s,new_pct=100*(x['price']-s['level'])/x['price'] if valid else None,net_rr=a['net_rr'] if a else None,net_gain_eur=a['net_gain_eur'] if a else None,financial_pass=a['financial_pass'] if a else False,trade_ready=False,broker_verified=False)),flush=True)
+          print('INVALIDATION_SHADOW_V1_AUDIT_PASS')
+          PY
