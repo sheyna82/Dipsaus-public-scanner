@@ -1,0 +1,49 @@
+name: Cooperative event integration acceptance
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/cooperative-event-integration.yml']
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install exchange-calendars yfinance==0.2.66
+      - run: |
+          python - <<'PY'
+          import json, urllib.request
+          from datetime import datetime, timezone, timedelta
+          from zoneinfo import ZoneInfo
+          import research_cooperative_market_report as m
+          url='https://raw.githubusercontent.com/sheyna82/Dipsaus-public-scanner/ba8bda9174efdf9e41ad01dda71bdafe73f151fe/research/cooperative/report.json'
+          with urllib.request.urlopen(url,timeout=15) as f:
+              x=next(r for r in json.load(f)['results'] if r['symbol']=='NVDA')
+          assert x['financial_pass'] and x['net_rr']>=2
+          x['mode']='SYNTHETIC_TEST'
+          zone=ZoneInfo('America/New_York')
+          day=datetime.now(zone).date().isoformat()
+          e,d,s=m.public_events('NVDA',zone)
+          g,r=m.event_guard(e,d,day,'XNAS',s)
+          print('NVDA_EVENT',json.dumps(g),r,flush=True)
+          assert s['status']=='OK' and g['event_clear'] and 'DIVIDEND_VERIFY_MANUAL' in g['warnings']
+          x['warnings']=g['warnings']
+          x['event_guard']=g
+          ticket=m.order_ticket(x)
+          assert any('DIVIDEND_VERIFY_MANUAL' in v for v in ticket['pre_trade_checklist'])
+          assert not ticket['trade_ready'] and not ticket['broker_verified']
+          print('NVDA_TICKET_TEST_ONLY',json.dumps(ticket),flush=True)
+          e,d,s=m.public_events('AVGO',zone)
+          g,r=m.event_guard(e,d,day,'XNAS',s)
+          print('AVGO_EVENT',json.dumps(g),r,flush=True)
+          assert s['status']=='OK' and not g['event_clear'] and 'EVENT_WITHIN_48H' in r
+          now=datetime.now(timezone.utc)
+          assert m.quote_fresh(dict(x,quote_at=(now-timedelta(seconds=30)).isoformat()),now)
+          assert not m.quote_fresh(dict(x,quote_at=(now-timedelta(minutes=4)).isoformat()),now)
+          print('STALE_QUOTE_AFTER_EVENT_TEST_PASS')
+          m.event_test()
+          m.winner_simulation_test()
+          print('EVENT_SOURCE_TEST_PASS')
+          PY
