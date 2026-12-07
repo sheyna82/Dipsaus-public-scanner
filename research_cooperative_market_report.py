@@ -170,6 +170,11 @@ def structural_shadow_v2(rows, price, baseline, invalid, currency, fx, out):
         skipped.append(z)
     # Never retain a baseline above an identified nearer structural barrier.
     target=chosen['low_usd'] if chosen else min(baseline,blocker['low_usd']) if blocker else baseline
+    retained_baseline=baseline>=price*1.02 and target>baseline
+    if retained_baseline:
+        target=baseline
+        chosen=None
+        skipped=[]
     a=financial_assessment(dict(out),price,target,invalid,currency,fx,True)
     rate=1/fx['close'] if fx else 1
     fee=a['assumptions']['fee_eur_each']; slip=a['assumptions']['slippage_each']; buf=a['assumptions']['fx_buffer_each']
@@ -179,7 +184,7 @@ def structural_shadow_v2(rows, price, baseline, invalid, currency, fx, out):
     required=(cost+fee-gain/2)/factor if factor>0 and gain>=150 else None
     feasible=required is not None and required<price
     return dict(version='STRUCTURAL_SHADOW_V2',trade_ready=False,first_friction=baseline,target=target,
-        structural_target=chosen['low_usd'] if chosen else None,selected_zone=chosen,blocking_zone=blocker,
+        structural_target=chosen['low_usd'] if chosen else None,selected_zone=chosen,blocking_zone=blocker,retained_baseline=retained_baseline,
         skipped_noise=skipped,zones=zones,intermediate_resistance_cleared=chosen is not None,
         net_rr=a['net_rr'],net_gain_eur=a['net_gain_eur'],financial_pass=a['financial_pass'],
         invalidation=invalid,invalidation_distance_pct=100*(price-invalid)/price,
