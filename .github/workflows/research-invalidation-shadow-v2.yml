@@ -1,0 +1,122 @@
+name: Cooperative invalidation shadow V2
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/research-invalidation-shadow-v2.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install exchange-calendars
+      - run: |
+          python - <<'PY'
+          import json, urllib.request, math
+          from datetime import datetime, timezone
+          from zoneinfo import ZoneInfo
+          import research_cooperative_market_report as m
+          import exchange_calendars as xc
+          def load(ref):
+              with urllib.request.urlopen('https://raw.githubusercontent.com/sheyna82/Dipsaus-public-scanner/'+ref+'/research/cooperative/report.json',timeout=20) as f:
+                  return json.load(f)['results']
+          def atr(r):
+              t=[max(b['high']-b['low'],abs(b['high']-a['close']),abs(b['low']-a['close'])) for a,b in zip(r,r[1:])]
+              return sum(t[-14:])/14 if len(t)>=14 else None
+          def guard(low,stop,price):
+              if low>=price: return 'BROKEN_SUPPORT'
+              if not 0<stop<price: return 'INVALID_STOP'
+              if (price-stop)/price<.015-1e-10: return 'STOP_TOO_CLOSE'
+              return 'VALID'
+          assert guard(141,137,131)=='BROKEN_SUPPORT'
+          assert guard(99,99,100)=='STOP_TOO_CLOSE'
+          assert guard(98,97,100)=='VALID'
+          def pivot(r,price,require_higher=False):
+              a=atr(r)
+              if a is None or len(r)<22: return dict(status='INSUFFICIENT_HISTORY')
+              p=[i for i in range(max(2,len(r)-20),len(r)-2) if all(r[i]['low']<r[j]['low'] for j in (i-2,i-1,i+1,i+2))]
+              if not p: return dict(status='NO_CONFIRMED_PIVOT')
+              i=p[-1]; low=r[i]['low']; stop=low-.25*a
+              higher=len(p)>1 and low>r[p[-2]]['low']
+              status=guard(low,stop,price)
+              if status=='VALID' and any(b['low']<=stop for b in r[i+1:]): status='BROKEN_SUPPORT'
+              if status=='VALID' and require_higher and not higher: status='NO_HIGHER_LOW'
+              return dict(status=status,pivot_low=low,stop=stop,atr=a,higher_low=higher,pivot_date=r[i]['date'],confirmation_date=r[i+2]['date'])
+          def hourly(x):
+              cutoff=m.stamp(x['quote_at']).timestamp()
+              cal=xc.get_calendar('XNYS' if x['venue']=='XNAS' else x['venue'])
+              d=m.get_json(m.CHART+m.urllib.parse.quote(x['provider_symbol']),{'range':'60d','interval':'60m','includePrePost':'false'})['chart']['result'][0]
+              assert d['meta']['symbol']==x['provider_symbol'] and d['meta']['currency']==x['currency']
+              q=d['indicators']['quote'][0]; groups={}; one=[]
+              for i,t in enumerate(d['timestamp']):
+                  day=datetime.fromtimestamp(t,ZoneInfo(m.VENUES[x['venue']][3])).date().isoformat()
+                  if not cal.is_session(day): continue
+                  op=cal.session_open(day).timestamp(); cl=cal.session_close(day).timestamp()
+                  if not op<=t<cl or t+3600>min(cl,cutoff): continue
+                  if (t-op)%3600: continue
+                  vals={k:q[k][i] for k in ('high','low','close')}
+                  if not all(isinstance(v,(int,float)) and math.isfinite(v) and v>0 for v in vals.values()): continue
+                  b=dict(ts=t,date=datetime.fromtimestamp(t,timezone.utc).isoformat(),**vals)
+                  one.append(b); groups.setdefault((day,int((t-op)//14400)),[]).append(b)
+              one.sort(key=lambda b:b['ts'])
+              four=[]
+              for key,g in sorted(groups.items()):
+                  g.sort(key=lambda b:b['ts'])
+                  if len(g)!=4 or any(b['ts']-a['ts']!=3600 for a,b in zip(g,g[1:])): continue
+                  four.append(dict(date=g[0]['date'],high=max(b['high'] for b in g),low=min(b['low'] for b in g),close=g[-1]['close']))
+              if not one or cutoff-one[-1]['ts']>4*86400: raise ValueError('missing recent historical hourly coverage')
+              return one,four
+          def assess(x,entry,target,stop,fx):
+              a=m.financial_assessment(dict(x),entry,target,stop,x['currency'],fx,False)
+              return {k:a[k] for k in ('net_rr','net_gain_eur','net_risk_eur','financial_pass','quantity')}
+          def evaluate(x,s,target,fx,daily_atr,limit=False):
+              price=x['price']
+              if s['status']!='VALID': return s
+              stop=s['stop']
+              s['distance_pct']=100*(price-stop)/price
+              s['direct']=assess(x,price,target,stop,fx)
+              if not limit: return s
+              # Support band: pivot low to low + 0.25 timeframe ATR.
+              lo=max(s['pivot_low'],stop/.985,price-daily_atr)
+              hi=min(price,s['pivot_low']+.25*s['atr'],target)
+              s['entry_band']=[lo,hi]
+              s['limit']=None
+              # Cent grid, descending, exact whole-share financial assessment.
+              for cents in range(math.floor(hi*100),math.ceil(lo*100)-1,-1):
+                  entry=cents/100
+                  if guard(s['pivot_low'],stop,entry)!='VALID': continue
+                  a=assess(x,entry,target,stop,fx)
+                  if a['financial_pass']:
+                      s['limit']=dict(entry=entry,distance_atr=(price-entry)/daily_atr,**a)
+                      break
+              s['limit_status']='FINANCIAL_PASS' if s['limit'] else 'NO_FEASIBLE_SUPPORT_ENTRY'
+              return s
+          rows=load('5f936868')
+          assert len(rows)==8
+          reg=[x for x in load('ba8bda9174efdf9e41ad01dda71bdafe73f151fe') if x['symbol']=='NVDA']
+          assert len(reg)==1
+          for j,x in enumerate(rows+reg):
+              price=x['price']; old=x['invalidation']
+              fx=dict(close=x['fx_usd_per_eur'],ts=m.stamp(x['fx_bar_utc']).timestamp()) if x['fx_usd_per_eur'] else None
+              meta,d=m.daily(x['provider_symbol'],ZoneInfo(m.VENUES[x['venue']][3]))
+              assert meta['symbol']==x['provider_symbol'] and meta['currency']==x['currency']
+              d=[b for b in d if b['date']<x['session']]
+              v=m.structural_shadow_v2(d+[dict(date=x['session'],high=x['day_high'],low=x['day_low'],close=price)],price,x['target'],old,x['currency'],fx,x)
+              target=v['target']; a=atr(d)
+              A=dict(status='BASELINE',stop=old,distance_pct=100*(price-old)/price,direct=assess(x,price,target,old,fx))
+              B=pivot(d,price)
+              if B['status']=='VALID' and x['day_low']<=B['stop']: B['status']='SESSION_ALREADY_BREACHED'
+              B=evaluate(x,B,target,fx,a)
+              try:
+                  one,four=hourly(x)
+                  C=evaluate(x,pivot(four,price,True),target,fx,a,True)
+                  D=evaluate(x,pivot(one,price,True),target,fx,a,True)
+              except Exception as e:
+                  C=D=dict(status='INTRADAY_DATA_UNAVAILABLE',error=str(e))
+              if j==8:
+                  assert target==141.18 and A['direct']['financial_pass']
+                  print('NVDA_V2_REGRESSION_PASS')
+              print('INVALIDATION_V2_COMPARE',json.dumps(dict(symbol=x['symbol'],snapshot='regression' if j==8 else 'run25',price=price,target=target,daily_atr=a,A=A,B=B,C=C,D=D,trade_ready=False,broker_verified=False)),flush=True)
+          print('INVALIDATION_SHADOW_V2_AUDIT_PASS')
+          PY
