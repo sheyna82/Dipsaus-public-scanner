@@ -1,0 +1,30 @@
+name: Prospective state acceptance
+
+on:
+  push:
+    branches:
+      - research/cooperative-reader-20261205
+    paths:
+      - research_prospective_a_direct.py
+      - test_prospective_state.py
+      - .github/workflows/test-prospective-state.yml
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PROSPECTIVE_SMOKE: '1'
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install exchange-calendars==4.13.4
+      - run: python test_prospective_state.py
