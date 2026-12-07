@@ -1,6 +1,9 @@
 name: Prospective A-direct six-book shadow manual
 on:
   workflow_dispatch:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/research-prospective-a-direct.yml']
 permissions:
   contents: read
 concurrency:
@@ -8,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   shadow:
-    if: github.ref == 'refs/heads/research/cooperative-reader-20261205' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/research/cooperative-reader-20261205' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,9 +19,11 @@ jobs:
           persist-credentials: false
       - run: pip install exchange-calendars
       - run: python research_prospective_a_direct.py
+        env:
+          PROSPECTIVE_SMOKE: '1'
       - uses: actions/upload-artifact@v4
         with:
-          name: prospective-manual-shadow
+          name: prospective-smoke-only
           path: |
             research/prospective-v5/
             prospective-summary.json
