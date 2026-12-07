@@ -131,6 +131,64 @@ def structural_shadow(rows, price, baseline, invalid, currency, fx, out):
             financial_pass=a['financial_pass'],trade_ready=False)
     return result
 
+def structural_shadow_v2(rows, price, baseline, invalid, currency, fx, out):
+    """Shadow only; no changes to baseline, invalidation or execution."""
+    from us_recovery_map import _pivots, _zones
+    prior=rows[:-1]
+    if len(prior)<65 or not baseline:
+        return dict(version='STRUCTURAL_SHADOW_V2',status='INSUFFICIENT_HISTORY',trade_ready=False)
+    recent={r['date'] for r in prior[-20:]}
+    idx={r['date']:i for i,r in enumerate(prior)}
+    points={p['date']:p['high_usd'] for p in _pivots(prior)}
+    points.update({r['date']:round(r['high'],4) for r in prior[-20:]})
+    zones=_zones([dict(date=d,high_usd=h) for d,h in points.items()],price)
+    for z in zones:
+        dates=sorted(z['dates'])
+        clusters=[]
+        for d in dates:
+            i=idx[d]
+            if clusters:
+                last=idx[clusters[-1][-1]]
+                # Daily closes are observable proxies; intraday ordering is unknown.
+                pullback=min(r['close'] for r in prior[last:i])<=max(points[t] for t in clusters[-1])*.99
+                if i==last+1 and not pullback:
+                    clusters[-1].append(d)
+                    continue
+            clusters.append([d])
+        z.update(raw_touches=len(dates),independent_touches=len(clusters),touch_clusters=clusters,
+                 touch_history=[dict(date=d,high=points[d]) for d in dates],
+                 older_swing_high=any(d not in recent for d in dates))
+        # A multi-day continuous test is not a loose single-day top.
+        z['structural']=len(clusters)>=2 or z['older_swing_high'] or len(dates)>1
+    zones.sort(key=lambda z:z['low_usd'])
+    skipped=[]; chosen=None; blocker=None
+    for z in zones:
+        if z['structural']:
+            if z['low_usd']>=price*1.02: chosen=z
+            else: blocker=z
+            break
+        skipped.append(z)
+    # Never retain a baseline above an identified nearer structural barrier.
+    target=chosen['low_usd'] if chosen else min(baseline,blocker['low_usd']) if blocker else baseline
+    a=financial_assessment(dict(out),price,target,invalid,currency,fx,True)
+    rate=1/fx['close'] if fx else 1
+    fee=a['assumptions']['fee_eur_each']; slip=a['assumptions']['slippage_each']; buf=a['assumptions']['fx_buffer_each']
+    q=a['quantity']; cost=q*price*(1+slip)*rate*(1+buf)+fee
+    factor=q*(1-slip)*rate*(1-buf)
+    gain=factor*target-fee-cost
+    required=(cost+fee-gain/2)/factor if factor>0 and gain>=150 else None
+    feasible=required is not None and required<price
+    return dict(version='STRUCTURAL_SHADOW_V2',trade_ready=False,first_friction=baseline,target=target,
+        structural_target=chosen['low_usd'] if chosen else None,selected_zone=chosen,blocking_zone=blocker,
+        skipped_noise=skipped,zones=zones,intermediate_resistance_cleared=chosen is not None,
+        net_rr=a['net_rr'],net_gain_eur=a['net_gain_eur'],financial_pass=a['financial_pass'],
+        invalidation=invalid,invalidation_distance_pct=100*(price-invalid)/price,
+        max_invalidation_distance_pct=100*(price-required)/price if feasible else None,
+        required_invalidation_price=required if feasible else None,
+        risk_feasibility='ARITHMETIC_ONLY' if feasible else 'GAIN_BELOW_150' if gain<150 else 'COST_FLOOR_OR_NO_SHARES',
+        baseline_zone_audit=[z for z in zones if z['low_usd']<=baseline<=z['high_usd']])
+
+
 def evaluate(x,fx_rows,live=False,now=None):
     now=now or datetime.now(timezone.utc)
     symbol=x['instrument']['symbol']
@@ -179,7 +237,7 @@ def evaluate(x,fx_rows,live=False,now=None):
     if f and not live and (stamp(x['observed_at'])-datetime.fromtimestamp(f['ts'],timezone.utc)).total_seconds()>4*86400: return dict(out,reason='STALE_HISTORICAL_FX')
     result=financial_assessment(out,price,target,invalid,currency,f,live)
     if live:
-        try: result['structural_shadow']=structural_shadow(rows,price,target,invalid,currency,f,out)
+        try: result['structural_shadow']=structural_shadow_v2(rows,price,target,invalid,currency,f,out)
         except Exception as e: result['structural_shadow']=dict(status='SHADOW_ERROR',error=type(e).__name__,trade_ready=False)
     return result
 
