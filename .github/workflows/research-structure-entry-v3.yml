@@ -1,0 +1,21 @@
+name: Cooperative structure and entry shadow V3
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/research-structure-entry-v3.yml','research_structure_entry_v3.py']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install exchange-calendars
+      - run: python research_structure_entry_v3.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: structure-entry-v3-research
+          path: v3-report.json
+          retention-days: 7
