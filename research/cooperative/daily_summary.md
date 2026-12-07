@@ -1,6 +1,6 @@
 # DIPSAUS — daily research summary
 
-Generated: 2026-12-07T09:43:53.503251+00:00 | LIVE_RESEARCH
+Generated: 2026-12-07T09:55:23.850048+00:00 | LIVE_RESEARCH
 Research only; no broker verification or alerts.
 
 ## Shortlist
@@ -30,4 +30,4 @@ Open positions: 0 / 6 | Remaining slots: 6 | Available cash: EUR 21000.00
 After shortlist: 6 slots | EUR 21000.00
 Active blocks: None
 
-Evaluated: 0
+Evaluated: 4

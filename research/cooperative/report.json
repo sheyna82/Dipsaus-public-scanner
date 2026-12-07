@@ -1,8 +1,109 @@
 {
-  "generated_at": "2026-12-07T09:43:53.503251+00:00",
+  "generated_at": "2026-12-07T09:55:23.850048+00:00",
   "mode": "LIVE_RESEARCH",
-  "candidate_source": "https://raw.githubusercontent.com/sheyna82/Dipsaus-research/1149adbed69637034f9c3127af00e924b691d9ea/research/cooperative/candidates.json",
-  "results": [],
+  "candidate_source": "https://raw.githubusercontent.com/sheyna82/Dipsaus-research/7dd51cbae1afc9a8177fa69b547ff76a90915ea6/research/cooperative/candidates.json",
+  "results": [
+    {
+      "symbol": "ASML",
+      "status": "BLOCKED",
+      "trade_ready": false,
+      "broker_verified": false,
+      "quantity": null,
+      "cost_eur": null,
+      "net_gain_eur": null,
+      "net_rr": null,
+      "venue": "XAMS",
+      "currency": "EUR",
+      "provider_symbol": "ASML.AS",
+      "reason": [
+        "STALE_QUOTE",
+        "EVENT_DATA_UNAVAILABLE",
+        "MANUAL_BROKER_EXECUTION_REQUIRED"
+      ],
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
+      },
+      "portfolio_blocks": []
+    },
+    {
+      "symbol": "ASM",
+      "status": "BLOCKED",
+      "trade_ready": false,
+      "broker_verified": false,
+      "quantity": null,
+      "cost_eur": null,
+      "net_gain_eur": null,
+      "net_rr": null,
+      "venue": "XAMS",
+      "currency": "EUR",
+      "provider_symbol": "ASM.AS",
+      "reason": [
+        "STALE_QUOTE",
+        "EVENT_DATA_UNAVAILABLE",
+        "MANUAL_BROKER_EXECUTION_REQUIRED"
+      ],
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
+      },
+      "portfolio_blocks": []
+    },
+    {
+      "symbol": "ADYEN",
+      "status": "BLOCKED",
+      "trade_ready": false,
+      "broker_verified": false,
+      "quantity": null,
+      "cost_eur": null,
+      "net_gain_eur": null,
+      "net_rr": null,
+      "venue": "XAMS",
+      "currency": "EUR",
+      "provider_symbol": "ADYEN.AS",
+      "reason": [
+        "STALE_QUOTE",
+        "EVENT_DATA_UNAVAILABLE",
+        "MANUAL_BROKER_EXECUTION_REQUIRED"
+      ],
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
+      },
+      "portfolio_blocks": []
+    },
+    {
+      "symbol": "SIE",
+      "status": "BLOCKED",
+      "trade_ready": false,
+      "broker_verified": false,
+      "quantity": null,
+      "cost_eur": null,
+      "net_gain_eur": null,
+      "net_rr": null,
+      "venue": "XETR",
+      "currency": "EUR",
+      "provider_symbol": "SIE.DE",
+      "reason": [
+        "STALE_QUOTE",
+        "EVENT_DATA_UNAVAILABLE",
+        "MANUAL_BROKER_EXECUTION_REQUIRED"
+      ],
+      "event_guard": {
+        "next_earnings_date": null,
+        "ex_dividend_date": null,
+        "days_to_next_event": null,
+        "event_clear": true
+      },
+      "portfolio_blocks": []
+    }
+  ],
   "shortlist": [],
   "shortlist_count": 0,
   "portfolio_guard": {
