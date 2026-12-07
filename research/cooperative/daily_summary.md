@@ -1,6 +1,6 @@
 # DIPSAUS — daily research summary
 
-Generated: 2026-12-06T07:54:14.758573+00:00 | HISTORICAL_ONLY
+Generated: 2026-12-07T09:43:53.503251+00:00 | LIVE_RESEARCH
 Research only; no broker verification or alerts.
 
 ## Shortlist
@@ -13,7 +13,7 @@ Research only; no broker verification or alerts.
 
 | Symbol | Venue | Shares | Cost EUR | Net gain EUR | Net R/R | Reason |
 |---|---|---:|---:|---:|---:|---|
-| MSFT | XNAS | 8 | 3333.40 | 122.07 | 2.19 | NET_GAIN_BELOW_150, RECOVERY_NOT_CONFIRMED, HISTORICAL_NOT_LIVE, MANUAL_BROKER_EXECUTION_REQUIRED, EVENT_DATA_UNAVAILABLE |
+| None | | | | | | |
 
 ## DEGIRO Order Tickets (Manual Execution Only)
 
@@ -30,4 +30,4 @@ Open positions: 0 / 6 | Remaining slots: 6 | Available cash: EUR 21000.00
 After shortlist: 6 slots | EUR 21000.00
 Active blocks: None
 
-Evaluated: 11
+Evaluated: 0
