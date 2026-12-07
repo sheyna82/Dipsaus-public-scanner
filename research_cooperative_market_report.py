@@ -91,6 +91,46 @@ def event_test():
     assert not quote_fresh({'venue':'XNAS','quote_at':'2026-12-07T15:00:00Z'},stamp('2026-12-07T15:03:01Z'))
     print('EVENT_GUARD_TEST_PASS')
 
+def structural_shadow(rows, price, baseline, invalid, currency, fx, out):
+    """Research only: never replace baseline or feed portfolio selection."""
+    from us_recovery_map import _pivots, _zones
+    prior=rows[:-1]
+    if len(prior)<65 or not baseline:
+        return dict(version='STRUCTURAL_SHADOW_V1',status='INSUFFICIENT_HISTORY',trade_ready=False)
+    recent={r['date'] for r in prior[-20:]}
+    # Confirm pivots using completed sessions only. All recent daily highs
+    # are included, even if not yet confirmed as pivots.
+    pivots=_pivots(prior)
+    points={p['date']:p['high_usd'] for p in pivots}
+    points.update({r['date']:round(r['high'],4) for r in prior[-20:]})
+    zones=_zones([dict(date=d,high_usd=h) for d,h in points.items()],price)
+    # Distinct dates count conservatively as touches; adjacent days may
+    # overcount resistance, but cannot create an artificially higher target.
+    for z in zones:
+        z['structural']=z['touches']>=2 or any(d not in recent for d in z['dates'])
+    zones.sort(key=lambda z:z['low_usd'])
+    result=dict(version='STRUCTURAL_SHADOW_V1',trade_ready=False,first_friction=baseline,zones=zones)
+    for name,pct in [('B',.02),('C',.03)]:
+        skipped=[]; chosen=None; blocker=None
+        if baseline>=price*(1+pct):
+            chosen=baseline
+        else:
+            for z in zones:
+                if z['high_usd']<baseline: continue
+                if z['structural']:
+                    if z['low_usd']>=price*(1+pct): chosen=z['low_usd']
+                    else: blocker=z
+                    break
+                skipped.append(z)
+        # No invented target: keep original target if no eligible zone.
+        target=chosen if chosen is not None else baseline
+        a=financial_assessment(dict(out),price,target,invalid,currency,fx,True)
+        result[name]=dict(target=target,structural_target=chosen,minimum_room_pct=pct*100,
+            intermediate_resistance_cleared=chosen is not None,blocking_zone=blocker,
+            skipped_noise=skipped,net_rr=a['net_rr'],net_gain_eur=a['net_gain_eur'],
+            financial_pass=a['financial_pass'],trade_ready=False)
+    return result
+
 def evaluate(x,fx_rows,live=False,now=None):
     now=now or datetime.now(timezone.utc)
     symbol=x['instrument']['symbol']
@@ -137,7 +177,11 @@ def evaluate(x,fx_rows,live=False,now=None):
     if not target or not 0<invalid<price or (currency=='USD' and not fx): return dict(out,reason='MISSING_VALID_LEVELS_OR_FX')
     f=fx[-1] if currency=='USD' else None
     if f and not live and (stamp(x['observed_at'])-datetime.fromtimestamp(f['ts'],timezone.utc)).total_seconds()>4*86400: return dict(out,reason='STALE_HISTORICAL_FX')
-    return financial_assessment(out,price,target,invalid,currency,f,live)
+    result=financial_assessment(out,price,target,invalid,currency,f,live)
+    if live:
+        try: result['structural_shadow']=structural_shadow(rows,price,target,invalid,currency,f,out)
+        except Exception as e: result['structural_shadow']=dict(status='SHADOW_ERROR',error=type(e).__name__,trade_ready=False)
+    return result
 
 def financial_assessment(out,price,target,invalid,currency,f,live):
     rate=1/f['close'] if f else 1
