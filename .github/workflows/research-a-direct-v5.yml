@@ -1,0 +1,35 @@
+name: A-direct prospective and intraday V5 research
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/research-a-direct-v5.yml','research_a_direct_v5.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.ref == 'refs/heads/research/cooperative-reader-20261205'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: structure-entry-v3-research
+          run-id: 47862352063
+          github-token: ${{ github.token }}
+          path: v3-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated-replay-v4-1
+          run-id: 47870661260
+          github-token: ${{ github.token }}
+          path: v4_1-input
+      - run: pip install exchange-calendars
+      - run: python research_a_direct_v5.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a-direct-v5-research
+          path: v5-report.json
+          retention-days: 7
