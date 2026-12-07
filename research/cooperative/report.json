@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-07T09:55:23.850048+00:00",
-  "mode": "LIVE_RESEARCH",
-  "candidate_source": "https://raw.githubusercontent.com/sheyna82/Dipsaus-research/7dd51cbae1afc9a8177fa69b547ff76a90915ea6/research/cooperative/candidates.json",
+  "generated_at": "2026-12-07T10:00:28.185852+00:00",
+  "mode": "HISTORICAL_ONLY",
+  "candidate_source": "https://raw.githubusercontent.com/sheyna82/Dipsaus-research/research/cooperative-generator-20261206/research/cooperative/candidates.json",
   "results": [
     {
       "symbol": "ASML",
@@ -16,7 +16,7 @@
       "currency": "EUR",
       "provider_symbol": "ASML.AS",
       "reason": [
-        "STALE_QUOTE",
+        "SESSION_NOT_COMPLETE",
         "EVENT_DATA_UNAVAILABLE",
         "MANUAL_BROKER_EXECUTION_REQUIRED"
       ],
@@ -24,8 +24,11 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": true
+        "event_clear": false
       },
+      "warnings": [
+        "Event-kalender onbekend: handmatig controleren"
+      ],
       "portfolio_blocks": []
     },
     {
@@ -41,7 +44,7 @@
       "currency": "EUR",
       "provider_symbol": "ASM.AS",
       "reason": [
-        "STALE_QUOTE",
+        "SESSION_NOT_COMPLETE",
         "EVENT_DATA_UNAVAILABLE",
         "MANUAL_BROKER_EXECUTION_REQUIRED"
       ],
@@ -49,8 +52,11 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": true
+        "event_clear": false
       },
+      "warnings": [
+        "Event-kalender onbekend: handmatig controleren"
+      ],
       "portfolio_blocks": []
     },
     {
@@ -66,7 +72,7 @@
       "currency": "EUR",
       "provider_symbol": "ADYEN.AS",
       "reason": [
-        "STALE_QUOTE",
+        "SESSION_NOT_COMPLETE",
         "EVENT_DATA_UNAVAILABLE",
         "MANUAL_BROKER_EXECUTION_REQUIRED"
       ],
@@ -74,8 +80,11 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": true
+        "event_clear": false
       },
+      "warnings": [
+        "Event-kalender onbekend: handmatig controleren"
+      ],
       "portfolio_blocks": []
     },
     {
@@ -91,7 +100,7 @@
       "currency": "EUR",
       "provider_symbol": "SIE.DE",
       "reason": [
-        "STALE_QUOTE",
+        "SESSION_NOT_COMPLETE",
         "EVENT_DATA_UNAVAILABLE",
         "MANUAL_BROKER_EXECUTION_REQUIRED"
       ],
@@ -99,8 +108,11 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": true
+        "event_clear": false
       },
+      "warnings": [
+        "Event-kalender onbekend: handmatig controleren"
+      ],
       "portfolio_blocks": []
     }
   ],
