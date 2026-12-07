@@ -1,0 +1,46 @@
+name: Cooperative structural V2 audit
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/cooperative-structural-v2.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install exchange-calendars
+      - run: |
+          python - <<'PY'
+          import json, urllib.request
+          from zoneinfo import ZoneInfo
+          import research_cooperative_market_report as m
+          def report(ref):
+              with urllib.request.urlopen('https://raw.githubusercontent.com/sheyna82/Dipsaus-public-scanner/'+ref+'/research/cooperative/report.json',timeout=15) as f: return json.load(f)
+          def compare(x):
+              meta,rows=m.daily(x['provider_symbol'],ZoneInfo(m.VENUES[x['venue']][3]))
+              assert meta['symbol']==x['provider_symbol'] and meta['currency']==x['currency']
+              rows=[r for r in rows if r['date']<x['session']]
+              rows.append(dict(date=x['session'],high=x['day_high'],low=x['day_low'],close=x['price']))
+              fx=dict(close=x['fx_usd_per_eur'],ts=m.stamp(x['fx_bar_utc']).timestamp()) if x['fx_usd_per_eur'] else None
+              v=m.structural_shadow_v2(rows,x['price'],x['target'],x['invalidation'],x['currency'],fx,x)
+              assert not v['trade_ready'] and v['invalidation']==x['invalidation']
+              if v['selected_zone']: assert v['target']==v['selected_zone']['low_usd']
+              if v['blocking_zone']: assert v['target']<=v['blocking_zone']['low_usd']
+              if v['required_invalidation_price']:
+                  a=m.financial_assessment(dict(x),x['price'],v['target'],v['required_invalidation_price'],x['currency'],fx,True)
+                  assert abs(a['net_rr']-2)<.0002 and a['net_gain_eur']>=150
+              v.pop('zones')
+              print('V2_COMPARE',json.dumps(dict(symbol=x['symbol'],price=x['price'],baseline=x['target'],**v)),flush=True)
+              return v
+          rows=report('5f936868')['results']
+          assert len(rows)==8
+          for x in rows: compare(x)
+          x=next(x for x in report('ba8bda9174efdf9e41ad01dda71bdafe73f151fe')['results'] if x['symbol']=='NVDA')
+          v=compare(x)
+          assert v['target']==x['target'] and v['net_rr']==x['net_rr'] and v['financial_pass']
+          print('NVDA_V2_REGRESSION_PASS')
+          print('STRUCTURAL_V2_AUDIT_PASS')
+          PY
