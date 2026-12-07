@@ -9,6 +9,7 @@ from us_recovery_map import recovery_map
 from zoneinfo import ZoneInfo
 NY=ZoneInfo('America/New_York')
 VENUES={'XNAS':('',('NMS','NGM','NCM'),'USD','America/New_York',16,0),'XNYS':('',('NYQ',),'USD','America/New_York',16,0),'XAMS':('.AS',('AMS',),'EUR','Europe/Amsterdam',17,30),'XETR':('.DE',('GER',),'EUR','Europe/Berlin',17,30)}
+MAX_CLOSED_BAR_AGE_MINUTES={'XAMS':18,'XETR':18,'XNAS':3,'XNYS':3}
 def daily(symbol,zone):
     d=get_json(CHART+urllib.parse.quote(symbol),{'range':'6mo','interval':'1d'})['chart']['result'][0]
     q=d['indicators']['quote'][0]
@@ -30,9 +31,9 @@ def event_guard(earnings, dividend, day, venue):
         except (ValueError,TypeError): dates.append(None)
     known=[d for d in dates if d is not None]
     distance=min(((d-today).days for d in known),default=None)
-    blocked=any(len(cal.sessions_in_range(day,d.isoformat()))-int(cal.is_session(day))<=2 for d in known)
+    blocked=any((d-today).days<=2 or len(cal.sessions_in_range(day,d.isoformat()))-int(cal.is_session(day))<=2 for d in known)
     reasons=(['EVENT_WITHIN_48H'] if blocked else [])+(['EVENT_DATA_UNAVAILABLE'] if None in dates else [])
-    return dict(next_earnings_date=dates[0].isoformat() if dates[0] else None,ex_dividend_date=dates[1].isoformat() if dates[1] else None,days_to_next_event=distance,event_clear=not blocked),reasons
+    return dict(next_earnings_date=dates[0].isoformat() if dates[0] else None,ex_dividend_date=dates[1].isoformat() if dates[1] else None,days_to_next_event=distance,event_clear=not blocked and None not in dates),reasons
 
 def public_events(ticker,zone):
     try:
@@ -48,7 +49,7 @@ def public_events(ticker,zone):
 
 def event_test():
     day='2026-12-07'
-    for earnings,dividend,expected,clear in [('2026-12-08','2026-12-21','EVENT_WITHIN_48H',False),('2026-12-21','2026-12-22',None,True),(None,None,'EVENT_DATA_UNAVAILABLE',True),('2026-12-21','2026-12-09','EVENT_WITHIN_48H',False)]:
+    for earnings,dividend,expected,clear in [('2026-12-08','2026-12-21','EVENT_WITHIN_48H',False),('2026-12-21','2026-12-22',None,True),(None,None,'EVENT_DATA_UNAVAILABLE',False),('2026-12-21','2026-12-09','EVENT_WITHIN_48H',False)]:
         g,r=event_guard(earnings,dividend,day,'XNAS')
         assert g['event_clear']==clear and (expected in r if expected else not r)
     g,r=event_guard('2026-12-14',None,'2026-12-11','XNAS')
@@ -78,7 +79,10 @@ def evaluate(x,fx_rows,live=False,now=None):
         op=cal.session_open(day).timestamp(); cl=cal.session_close(day).timestamp()
         if not op<=now.timestamp()<cl: return dict(out,reason='MARKET_CLOSED')
         intra=[r for r in chart(ticker,'5d','1m') if op<=r['ts'] and r['ts']+60<=now.timestamp()]
-        if not intra or now.timestamp()-intra[-1]['ts']-60>180: return dict(out,reason='STALE_QUOTE')
+        limit=MAX_CLOSED_BAR_AGE_MINUTES[venue]
+        age=(now.timestamp()-intra[-1]['ts']-60)/60 if intra else None
+        out.update(max_closed_bar_age_minutes=limit,last_closed_bar_age_minutes=age,delayed_research_data=venue in ('XAMS','XETR'))
+        if age is None or age>limit: return dict(out,reason='STALE_QUOTE')
         rows=[r for r in rows if r['date']<day]
         rows.append(dict(date=day,open=intra[0]['close'],high=max(r['high'] for r in intra),low=min(r['low'] for r in intra),close=intra[-1]['close'],volume=sum(r['volume'] for r in intra)))
         out.update(quote_at=datetime.fromtimestamp(intra[-1]['ts']+60,timezone.utc).isoformat(),day_high=rows[-1]['high'],day_low=rows[-1]['low'])
@@ -185,9 +189,10 @@ def portfolio_test():
     print('PORTFOLIO_CASH_AND_SLOTS_PASS')
 def order_ticket(x):
     checklist=['1. Controleer actuele bied/laat-spread en koers bij DEGIRO','2. Controleer dat er geen openstaande order of positie is']
+    if x['venue'] in ('XAMS','XETR'): checklist.append('Vertraagde EU-onderzoeksdata; geen actuele instapprijs. Verplichte handmatige brokerverificatie bij DEGIRO.')
     if 'EVENT_DATA_UNAVAILABLE' in x.get('reason',[]): checklist.append('3. Verifieer handmatig dat er geen earnings/ex-dividend binnen 48 uur zijn (twee handelsdagen)')
     checklist += ['Controleer instrument, beurs, valuta, tick size, kosten, AutoFX en beschikbare kas; herbereken bij afwijkingen.','Stop-loss prijs is uitsluitend analytische invalidatie; plaats geen automatische stop-loss of stop-limit order.']
-    return dict(symbol=x['symbol'],provider_symbol=x['provider_symbol'],venue=x['venue'],currency=x['currency'],order_type='LIMIT',quantity=x['quantity'],limit_price=x['price'],estimated_total_eur=x['cost_eur'],stop_loss_price=x['invalidation'],take_profit_price=x['target'],net_risk_eur=x['net_risk_eur'],net_gain_eur=x['net_gain_eur'],net_rr=x['net_rr'],pre_trade_checklist=checklist,EXECUTION_MODE='MANUAL_ONLY_NO_AUTO_ORDERS')
+    return dict(trade_ready=False,broker_verified=False,symbol=x['symbol'],provider_symbol=x['provider_symbol'],venue=x['venue'],currency=x['currency'],order_type='LIMIT',quantity=x['quantity'],limit_price=x['price'],estimated_total_eur=x['cost_eur'],stop_loss_price=x['invalidation'],take_profit_price=x['target'],net_risk_eur=x['net_risk_eur'],net_gain_eur=x['net_gain_eur'],net_rr=x['net_rr'],pre_trade_checklist=checklist,EXECUTION_MODE='MANUAL_ONLY_NO_AUTO_ORDERS')
 
 def make_shortlist(selected,live):
     if not live: return []
@@ -220,6 +225,9 @@ def winner_simulation_test():
     assert any('earnings/ex-dividend' in v for v in order_ticket(unknown)['pre_trade_checklist'])
     print('SYNTHETIC_TEST_ONLY',json.dumps(shortlist,allow_nan=False))
     print(md)
+    assert not event_guard(None,None,'2026-12-07','XAMS')[0]['event_clear']
+    assert MAX_CLOSED_BAR_AGE_MINUTES=={'XAMS':18,'XETR':18,'XNAS':3,'XNYS':3}
+    assert any('Vertraagde EU' in v for v in shortlist[1 if shortlist[1]['venue']=='XAMS' else 0]['order_ticket']['pre_trade_checklist'])
     print('WINNER_SIMULATION_PASS')
 
 def summary(report):
@@ -281,6 +289,7 @@ def main():
         dates=public_events(x['provider_symbol'],zone) if live and x.get('provider_symbol') else (None,None)
         g,reasons=event_guard(*dates,day,venue)
         x['event_guard']=g
+        x['warnings']=['Event-kalender onbekend: handmatig controleren'] if 'EVENT_DATA_UNAVAILABLE' in reasons else []
         old=x.get('reason',[])
         x['reason']=list(dict.fromkeys((old if isinstance(old,list) else [old])+reasons+['MANUAL_BROKER_EXECUTION_REQUIRED']))
     portfolio=json.loads(Path('research/cooperative/simulated_portfolio.json').read_text())
