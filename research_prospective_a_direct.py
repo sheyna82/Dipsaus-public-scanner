@@ -26,6 +26,7 @@ def append(kind,key,**data):
     e['hash']=digest(e)
     with LOG.open('a') as f:f.write(json.dumps(e,allow_nan=False)+'\n')
     events.append(e);ids.add(key)
+SMOKE=os.getenv('PROSPECTIVE_SMOKE')=='1'
 now=datetime.now(timezone.utc).timestamp()
 fx=m.chart('EURUSD=X','6mo','1d')
 def fxd(day,c):
@@ -49,8 +50,8 @@ for venue,syms in GROUPS.items():
             if not cal.is_session(dd):continue
             op=int(cal.session_open(dd).timestamp());cl=int(cal.session_close(dd).timestamp())
             if not op<=t<cl or (t-op)%1800 or t+1800>now:continue
-            v={k:q[k][i] for k in ('open','high','low','close')}
-            if all(isinstance(z,(int,float)) and math.isfinite(z) and z>0 for z in v.values()) and v['low']<=min(v['open'],v['close'])<=max(v['open'],v['close'])<=v['high']:groups[dd].append(dict(ts=t,day=dd,**v))
+            v={k:q[k][i] for k in ('open','high','low','close','volume')}
+            if all(isinstance(z,(int,float)) and math.isfinite(z) and z>=0 for z in v.values()) and v['low']<=min(v['open'],v['close'])<=max(v['open'],v['close'])<=v['high']:groups[dd].append(dict(ts=t,day=dd,**v))
         good=[]
         for dd,g in sorted(groups.items()):
             g.sort(key=lambda b:b['ts']);op=int(cal.session_open(dd).timestamp());cl=int(cal.session_close(dd).timestamp())
@@ -59,11 +60,13 @@ for venue,syms in GROUPS.items():
         feeds[symbol]=(good,cal,c)
         coverage.append(dict(symbol=symbol,bars=len(good)))
         g=[b for b in good if b['day']==day]
-        if not g or now-(g[-1]['ts']+1800)>900:continue
+        if SMOKE and not g and good:
+            day=good[-1]['day'];g=[b for b in good if b['day']==day]
+        if not g or (not SMOKE and now-(g[-1]['ts']+1800)>900):continue
         prior=[b for b in d if b['date']<day]
         if len(prior)<65:continue
         b=g[-1];p=b['close'];lo=min(z['low'] for z in g);hi=max(z['high'] for z in g)
-        partial=dict(date=day,open=g[0]['open'],high=hi,low=lo,close=p)
+        partial=dict(date=day,open=g[0]['open'],high=hi,low=lo,close=p,volume=sum(z['volume'] for z in g))
         rm=recovery_map(prior+[partial]);stop=rm['recent_10d_low_invalidation_reference_usd']
         levels=[v for v in [rm['first_friction_reference_usd'],*[z['low_usd'] for z in rm['historical_overhead_pivot_zones']]] if v is not None and v>p]
         f=fxd(day,c)
@@ -75,6 +78,9 @@ for venue,syms in GROUPS.items():
         drop=lo/prior[-1]['close']-1;rebound=p/lo-1
         key=f'{symbol}:{b["ts"]+1800}'
         candidates.append(dict(key=key,symbol=symbol,session=day,signal_ts=b['ts']+1800,price=p,target=target,stop=stop,drop=drop,rebound=rebound,generator=drop<=-.01 and rebound>=.008,financial=a))
+if SMOKE:
+    assert len(feeds)==24 and all(v[0] for v in feeds.values()) and len(BOOKS)==6
+    append('SMOKE_TEST','smoke-test',synthetic=True)
 for s in candidates:append('SIGNAL',s['key'],signal=s)
 signals=[e['signal'] for e in events if e['kind']=='SIGNAL']
 for book,(required,priority,cap) in BOOKS.items():
@@ -124,6 +130,9 @@ summary={}
 for book in BOOKS:
     rr=[e for e in events if e.get('book')==book and e['kind']=='EXIT'];net=sum(e['net'] for e in rr)
     summary[book]=dict(closed=len(rr),net=net,winrate=sum(e['net']>0 for e in rr)/len(rr) if rr else None,expectancy=net/len(rr) if rr else None)
+prev='GENESIS'
+for line in LOG.read_text().splitlines() if LOG.exists() else []:
+    e=json.loads(line);h=e.pop('hash');assert e['prev']==prev and digest(e)==h;prev=h
 assert all(not e['trade_ready'] and not e['broker_verified'] for e in events)
 assert all(e['signal']['generator'] for e in events if e['kind']=='ENTRY' and e['book'].startswith('GEN'))
 Path('prospective-summary.json').write_text(json.dumps(dict(summary=summary,coverage=coverage,events=len(events),trade_ready=False,broker_verified=False),indent=2))
