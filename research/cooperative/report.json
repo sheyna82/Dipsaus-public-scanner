@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T15:42:33.245233+00:00",
+  "generated_at": "2026-12-07T15:42:55.826569+00:00",
   "mode": "HISTORICAL_ONLY",
   "candidate_source": "https://raw.githubusercontent.com/sheyna82/Dipsaus-research/research/cooperative-generator-20261206/research/cooperative/candidates.json",
   "results": [
@@ -24,7 +24,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
@@ -52,7 +58,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
@@ -80,7 +92,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
@@ -108,7 +126,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
@@ -136,7 +160,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
@@ -164,7 +194,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
@@ -192,7 +228,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
@@ -220,7 +262,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
@@ -248,7 +296,13 @@
         "next_earnings_date": null,
         "ex_dividend_date": null,
         "days_to_next_event": null,
-        "event_clear": false
+        "event_clear": false,
+        "dividend_status": "UNKNOWN",
+        "earnings_status": "UNKNOWN",
+        "source": {
+          "status": "NOT_QUERIED"
+        },
+        "warnings": []
       },
       "warnings": [
         "Event-kalender onbekend: handmatig controleren"
