@@ -1,0 +1,27 @@
+name: Cooperative fill and outcome shadow V4
+on:
+  push:
+    branches: [research/cooperative-reader-20261205]
+    paths: ['.github/workflows/research-fill-outcome-v4.yml','research_fill_outcome_v4.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: structure-entry-v3-research
+          run-id: 47862352063
+          github-token: ${{ github.token }}
+          path: v3-input
+      - run: pip install exchange-calendars
+      - run: python research_fill_outcome_v4.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fill-outcome-v4-research
+          path: v4-report.json
+          retention-days: 7
