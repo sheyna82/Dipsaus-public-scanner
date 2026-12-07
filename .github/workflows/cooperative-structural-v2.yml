@@ -1,4 +1,4 @@
-name: Cooperative structural V2 audit
+name: Cooperative structural V2 audit corrected
 on:
   push:
     branches: [research/cooperative-reader-20261205]
