@@ -1,0 +1,61 @@
+name: Prospective A-direct
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &prospective_paths
+      - research_prospective_a_direct.py
+      - research_a_direct_v5.py
+      - research_structure_entry_v3.py
+      - research_cooperative_market_report.py
+      - research_cooperative_reader.py
+      - us_momentum_recovery_discovery.py
+      - us_recovery_map.py
+      - test_prospective_state.py
+      - requirements.lock
+      - .github/workflows/test-prospective-state.yml
+  push:
+    branches: [main]
+    paths: *prospective_paths
+  workflow_dispatch:
+    inputs:
+      run_shadow:
+        description: Run the simulated shadow engine with public Yahoo Finance feeds
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r requirements.lock
+      - run: python test_prospective_state.py
+        env:
+          PROSPECTIVE_SMOKE: '1'
+      - name: Run shadow engine
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_shadow
+        run: timeout --signal=KILL 60s python research_prospective_a_direct.py
+        env:
+          PROSPECTIVE_SMOKE: '0'
+      - name: Upload shadow state and summary
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_shadow
+        uses: actions/upload-artifact@v4
+        with:
+          name: prospective-shadow
+          path: |
+            research/prospective-v5/
+            prospective-summary.json
+          if-no-files-found: error
+          retention-days: 7
