@@ -62,6 +62,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      issues: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,3 +83,29 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Update A-direct shadow state and report'
           git push origin HEAD:refs/heads/main
+      - name: Publish report to GitHub Issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          report=reports/a-direct-latest.md
+          title='DIPSAUS A-direct shadowrapport'
+          endpoint="repos/$GITHUB_REPOSITORY/issues"
+          issues=$(gh api --paginate "$endpoint?state=open&per_page=100" --jq '
+            .[] | select(.pull_request == null and .user.login == "github-actions[bot]"
+              and .title == "DIPSAUS A-direct shadowrapport") | .number')
+          issue=${issues%%$'\n'*}
+
+          if [[ -z "$issue" ]]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$report"
+            exit 0
+          fi
+
+          gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$report"
+          revision=$(sed -n '/^\*\*Revisie /p' "$report")
+          summary=$(sed -n '/^Deze run voegde /p' "$report")
+          sha=$(git rev-parse HEAD)
+          {
+            printf '%s\n\n' "$revision" "$summary"
+            printf '[Volledig rapport bij deze run](%s/%s/blob/%s/%s)\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$sha" "$report"
+          } | gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file -
