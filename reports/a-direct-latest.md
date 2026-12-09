@@ -1,10 +1,10 @@
 # A-direct shadowrapport
 
-**Revisie 13** · 09-12-2026 17:37 CET · 24 logevents
+**Revisie 14** · 09-12-2026 20:30 CET · 24 logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
-Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe.
+Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0.
 
 | Boek | Kas | Open posities |
 |---|---:|---|
