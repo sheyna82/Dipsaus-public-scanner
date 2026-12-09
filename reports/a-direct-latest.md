@@ -1,6 +1,6 @@
 # A-direct shadowrapport
 
-**Revisie 9** · 09-12-2026 10:39 CET · 24 logevents
+**Revisie 10** · 09-12-2026 11:23 CET · 24 logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
