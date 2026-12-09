@@ -1,10 +1,23 @@
 # A-direct shadowrapport
 
-**Revisie 14** · 09-12-2026 20:30 CET · 24 logevents
+**Revisie 15** · 09-12-2026 22:19 CET · 30 logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
-Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0.
+Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 6.
+
+Scanner: 2.042 s · regime CAUTION · dagcache fresh (0.4 u) · intradayfeeds 2, onbeschikbaar 0.
+
+Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 1, Materials 2, Utilities 1 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
+
+## Nieuwe acties
+
+- STOP NAAR BREAK-EVEN: NVDA (RAW-1) · +1R bereikt op een gesloten 30-minutenbar · referentie voor de brokerstop USD 129.28 · instapprijs vóór kosten. Controleer de actuele biedprijs en bestaande stop bij je broker. Sector Information Technology · US/XNAS · regime UNKNOWN · relatieve sterkte onbekend · cijfers geen bevestigde cijfers in de komende vijf sessies.
+- STOP NAAR BREAK-EVEN: NVDA (RAW-2) · +1R bereikt op een gesloten 30-minutenbar · referentie voor de brokerstop USD 129.28 · instapprijs vóór kosten. Controleer de actuele biedprijs en bestaande stop bij je broker. Sector Information Technology · US/XNAS · regime UNKNOWN · relatieve sterkte onbekend · cijfers geen bevestigde cijfers in de komende vijf sessies.
+- STOP NAAR BREAK-EVEN: NVDA (GEN-1) · +1R bereikt op een gesloten 30-minutenbar · referentie voor de brokerstop USD 129.28 · instapprijs vóór kosten. Controleer de actuele biedprijs en bestaande stop bij je broker. Sector Information Technology · US/XNAS · regime UNKNOWN · relatieve sterkte onbekend · cijfers geen bevestigde cijfers in de komende vijf sessies.
+- STOP NAAR BREAK-EVEN: NVDA (GEN-2) · +1R bereikt op een gesloten 30-minutenbar · referentie voor de brokerstop USD 129.28 · instapprijs vóór kosten. Controleer de actuele biedprijs en bestaande stop bij je broker. Sector Information Technology · US/XNAS · regime UNKNOWN · relatieve sterkte onbekend · cijfers geen bevestigde cijfers in de komende vijf sessies.
+- STOP NAAR BREAK-EVEN: NVDA (MIX-1) · +1R bereikt op een gesloten 30-minutenbar · referentie voor de brokerstop USD 129.28 · instapprijs vóór kosten. Controleer de actuele biedprijs en bestaande stop bij je broker. Sector Information Technology · US/XNAS · regime UNKNOWN · relatieve sterkte onbekend · cijfers geen bevestigde cijfers in de komende vijf sessies.
+- STOP NAAR BREAK-EVEN: NVDA (MIX-2) · +1R bereikt op een gesloten 30-minutenbar · referentie voor de brokerstop USD 129.28 · instapprijs vóór kosten. Controleer de actuele biedprijs en bestaande stop bij je broker. Sector Information Technology · US/XNAS · regime UNKNOWN · relatieve sterkte onbekend · cijfers geen bevestigde cijfers in de komende vijf sessies.
 
 | Boek | Kas | Open posities |
 |---|---:|---|
