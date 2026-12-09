@@ -1,10 +1,10 @@
 # A-direct shadowrapport
 
-**Revisie 6** · 08-12-2026 16:04 CET · 20 logevents
+**Revisie 7** · 09-12-2026 10:14 CET · 24 logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
-Beginstand uit de shadowpilot van 8 december 2026.
+Deze run voegde 0 signalen, 0 instappen, 4 afwijzingen en 0 uitstappen toe.
 
 | Boek | Kas | Open posities |
 |---|---:|---|
@@ -29,6 +29,7 @@ Beginstand uit de shadowpilot van 8 december 2026.
 
 **Instappen en afwijzingen**
 
+- **Nieuw** · 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
 - 08-12 09:37 CET · NVDA afgewezen · `DUPLICATE`
 - 07-12 21:00 CET · MSFT × 8 à 453.00
 - 07-12 21:00 CET · NVDA × 29 à 129.28
@@ -51,6 +52,7 @@ Geen.
 
 **Instappen en afwijzingen**
 
+- **Nieuw** · 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
 - 08-12 09:37 CET · NVDA afgewezen · `DUPLICATE`
 - 07-12 21:00 CET · MSFT × 8 à 453.00
 - 07-12 21:00 CET · NVDA × 29 à 129.28
@@ -109,6 +111,7 @@ Geen.
 
 **Instappen en afwijzingen**
 
+- **Nieuw** · 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
 - 08-12 09:37 CET · NVDA afgewezen · `DUPLICATE`
 - 07-12 21:00 CET · MSFT × 8 à 453.00
 - 07-12 21:00 CET · NVDA × 29 à 129.28
@@ -131,6 +134,7 @@ Geen.
 
 **Instappen en afwijzingen**
 
+- **Nieuw** · 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
 - 08-12 09:37 CET · NVDA afgewezen · `DUPLICATE`
 - 07-12 21:00 CET · MSFT × 8 à 453.00
 - 07-12 21:00 CET · NVDA × 29 à 129.28
