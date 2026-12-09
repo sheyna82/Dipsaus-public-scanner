@@ -17,10 +17,10 @@ CHART="https://query1.finance.yahoo.com/v8/finance/chart/"
 # Current-security identity boundary for reused tickers.
 LISTING_START_UTC={"SPCX":datetime(2026,6,12,tzinfo=timezone.utc).timestamp()}
 
-def get_json(url, params=None):
+def get_json(url, params=None, *, timeout=15):
     if params: url += "?" + urllib.parse.urlencode(params)
     req=urllib.request.Request(url,headers=HEADERS)
-    with urllib.request.urlopen(req,timeout=15) as r: return json.loads(r.read().decode())
+    with urllib.request.urlopen(req,timeout=timeout) as r: return json.loads(r.read().decode())
 
 def chart(symbol, rng, interval):
     d=get_json(CHART+urllib.parse.quote(symbol),{"range":rng,"interval":interval,"includePrePost":"false"})

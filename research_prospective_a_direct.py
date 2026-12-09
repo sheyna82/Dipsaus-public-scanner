@@ -227,17 +227,23 @@ class StateStore:
 
 
 def prior_fx(rows, day, currency):
-    if currency == "USD":
-        return next((row for row in reversed(rows)
-                     if datetime.fromtimestamp(row["ts"], timezone.utc).date().isoformat() < day), None)
+    if currency == "EUR":
+        return None
+    rates = rows.get(currency, []) if isinstance(rows, dict) else rows if currency == "USD" else []
+    return next((row for row in reversed(rates)
+                 if datetime.fromtimestamp(row["ts"], timezone.utc).date().isoformat() < day), None)
 
 
 def amount(price, quantity, currency, fx, buy):
     sign = 1 if buy else -1
-    rate = 1 / fx["close"] if currency == "USD" else 1
-    buffer = .0025 if currency == "USD" else 0
+    rate = 1 / fx["close"] if currency != "EUR" else 1
+    buffer = .0025 if currency != "EUR" else 0
     fee = 2 if currency == "USD" else 3.9
     return quantity * price * rate * (1 + sign * .001) * (1 + sign * buffer) + sign * fee
+
+
+def feed_key(signal):
+    return signal.get("instrument_key", signal["symbol"])
 
 
 def complete_bars(result, calendar, zone, now):
@@ -282,7 +288,7 @@ def find_signal(symbol, venue, currency, day, observed, daily, fx, now, smoke):
     if not smoke and now - signal_ts > 900:
         return
     prior = sorted((bar for bar in daily if bar["date"] < day), key=lambda bar: bar["date"])
-    if len(prior) < 65 or (currency == "USD" and fx is None):
+    if len(prior) < 65 or (currency != "EUR" and fx is None):
         return
     price = last["close"]
     low = min(bar["low"] for bar in observed)
@@ -348,18 +354,23 @@ def collect_feeds(now, smoke):
     return feeds, signals, coverage, fx_rows
 
 
+def position_context(entry):
+    return {field: entry.get(field) for field in
+            ("sector", "market", "exchange", "market_regime", "relative_strength", "earnings_status")}
+
+
 def close_positions(ledger, book, entries, exits, feeds, fx_rows, cutoff, now):
     for key, entry in entries.items():
         if key in exits:
             continue
         signal = entry["signal"]
-        bars, calendar, currency = feeds[signal["symbol"]]
+        bars, calendar, currency = feeds[feed_key(signal)]
         for bar in bars:
             end = bar["ts"] + BAR_SECONDS
             if bar["ts"] < entry["fill_ts"] or end > cutoff:
                 continue
             fx = prior_fx(fx_rows, bar["day"], currency)
-            if currency == "USD" and fx is None:
+            if currency != "EUR" and fx is None:
                 break
             loss = bar["low"] <= signal["stop"]
             win = bar["high"] >= signal["target"]
@@ -379,17 +390,17 @@ def close_positions(ledger, book, entries, exits, feeds, fx_rows, cutoff, now):
             net = amount(price, entry["quantity"], currency, fx, buy=False) - entry["cost"]
             exits[key] = ledger.append("EXIT", f"{book}:exit:{key}", now, book=book,
                                        signal_key=key, exit_ts=end, net=net, outcome=outcome,
-                                       exit_price=price, currency=currency,
-                                       net_pct=100 * net / entry["cost"])
+                                       exit_price=price, currency=currency, symbol=signal["symbol"],
+                                       net_pct=100 * net / entry["cost"], **position_context(entry))
             break
 
 
-def flag_near_exits(ledger, book, entries, exits, feeds, now):
+def flag_near_exits(ledger, book, entries, exits, feeds, now, break_even=False):
     for key, entry in entries.items():
         if key in exits:
             continue
         signal = entry["signal"]
-        bars, calendar, currency = feeds[signal["symbol"]]
+        bars, calendar, currency = feeds[feed_key(signal)]
         bar = next((bar for bar in reversed(bars) if bar["ts"] + BAR_SECONDS <= now), None)
         if bar is None or bar["ts"] < entry["fill_ts"]:
             continue
@@ -399,6 +410,13 @@ def flag_near_exits(ledger, book, entries, exits, feeds, now):
         price = bar["close"]
         if not signal["stop"] < price < signal["target"]:
             continue
+        if break_even and bar["high"] >= entry["entry"] + (entry["entry"] - signal["stop"]):
+            ledger.append(
+                "MOVE_STOP_BE", f"{book}:move_stop_be:{key}", now,
+                book=book, signal_key=key, symbol=signal["symbol"], price=price,
+                currency=currency, new_stop=entry["entry"], observed_at=observed_at,
+                **position_context(entry),
+            )
         for trigger, level in (("TARGET", signal["target"]), ("STOP", signal["stop"])):
             gap = abs(level - price)
             if gap <= level * NEAR_EXIT_FRACTION:
@@ -406,7 +424,7 @@ def flag_near_exits(ledger, book, entries, exits, feeds, now):
                     "NEAR_EXIT", f"{book}:near_exit:{trigger}:{key}", now,
                     book=book, signal_key=key, symbol=signal["symbol"], trigger=trigger,
                     price=price, currency=currency, level=level, distance_pct=100 * gap / price,
-                    observed_at=observed_at,
+                    observed_at=observed_at, **position_context(entry),
                 )
         age = len(calendar.sessions_in_range(entry["fill_day"], bar["day"]))
         closes_at = calendar.session_close(bar["day"]).timestamp()
@@ -415,17 +433,45 @@ def flag_near_exits(ledger, book, entries, exits, feeds, now):
                 "NEAR_EXIT", f"{book}:near_exit:TIME:{key}", now,
                 book=book, signal_key=key, symbol=signal["symbol"], trigger="TIME",
                 price=price, currency=currency, closes_at=closes_at, observed_at=observed_at,
+                **position_context(entry),
             )
 
 
-def advance_book(ledger, book, feeds, fx_rows, now):
+def advance_book(ledger, book, feeds, fx_rows, now, *, market_data=None, diagnostics=None):
     from research_a_direct_v5 import SECTORS
     from research_structure_entry_v3 import financial
+
+    dynamic = market_data is not None
+    if dynamic:
+        from a_direct_hourly import MIN_RR, RISK_BUDGET, adverse_gap, legacy_instruments
+        from a_direct_universe import atr14
+
+        legacy = legacy_instruments()
+
+        def metadata(signal):
+            key = feed_key(signal)
+            row = legacy.get(key, {})
+            return market_data.get(row.get("instrument_key", key), row)
+
+        def sector_of(entry):
+            return entry.get("sector") or metadata(entry["signal"]).get("sector", "UNKNOWN")
+
+        regime = diagnostics["regime"]
 
     required, priority, cap = BOOKS[book]
     history = [event for event in ledger.events if event.get("book") == book]
     entries = {event["signal_key"]: event for event in history if event["kind"] == "ENTRY"}
     exits = {event["signal_key"]: event for event in history if event["kind"] == "EXIT"}
+    if dynamic:
+        # Keep legacy ledger hashes intact. Resolve missing metadata only in the working copy.
+        for key, entry in entries.items():
+            row = metadata(entry["signal"])
+            entries[key] = {
+                "sector": row.get("sector", "UNKNOWN"), "market": row.get("market"),
+                "exchange": row.get("exchange"), "relative_strength": row.get("relative_strength"),
+                "market_regime": "UNKNOWN", "earnings_status": row.get("earnings_status", "unknown"),
+                **entry,
+            }
     decided = {event["signal_key"] for event in history if event["kind"] in ("ENTRY", "REJECT")}
     pending = []
     for event in ledger.events:
@@ -434,12 +480,14 @@ def advance_book(ledger, book, feeds, fx_rows, now):
         signal = event["signal"]
         if signal["key"] in decided or (required and not signal["generator"]):
             continue
-        bars, _, currency = feeds[signal["symbol"]]
+        bars, _, currency = feeds.get(feed_key(signal), ([], None, None))
         bar = next((bar for bar in bars if bar["ts"] >= signal["signal_ts"]), None)
         if bar:
             pending.append((signal, bar, currency))
     pending.sort(key=lambda item: (
-        item[1]["ts"], priority and not item[0]["generator"],
+        item[1]["ts"],
+        -item[0].get("rank", metadata(item[0]).get("rank", 0)) if dynamic else 0,
+        priority and not item[0]["generator"],
         -item[0]["financial"]["net_rr"], item[0]["symbol"], item[0]["key"],
     ))
     for signal, bar, currency in pending:
@@ -447,21 +495,52 @@ def advance_book(ledger, book, feeds, fx_rows, now):
         close_positions(ledger, book, entries, exits, feeds, fx_rows, timestamp, now)
         key = signal["key"]
         fx = prior_fx(fx_rows, bar["day"], currency)
-        if currency == "USD" and fx is None:
+        if currency != "EUR" and fx is None:
             continue
+        position_fields = {}
+        if dynamic:
+            row = metadata(signal)
+            daily = [point for point in row.get("bars", []) if point["date"] < bar["day"]]
+            symbol_bars = feeds[feed_key(signal)][0]
+            session = [point for point in symbol_bars if point["day"] == bar["day"] and point["ts"] <= timestamp]
+            # Exits use the last valid data. Fresh indicators are required to take new risk.
+            if diagnostics["freshness"] != "fresh" or len(daily) < 15 or row.get("earnings_status") == "blackout":
+                continue
+            observed_low = min([price, *(point["low"] for point in session if point["ts"] < timestamp)])
+            if adverse_gap(session[0]["open"], observed_low, daily, atr14(daily)):
+                ledger.append("REJECT", f"{book}:reject:{key}", now, book=book,
+                              signal_key=key, reason="ADVERSE_GAP")
+                continue
+            position_fields = {field: row.get(field) for field in ("market", "exchange", "relative_strength")}
+            position_fields.update(
+                sector=row.get("sector", "UNKNOWN"), market_regime=regime,
+                earnings_status=row.get("earnings_status", "unknown"),
+            )
         assessment = {"financial_pass": False}
         if signal["stop"] < price < signal["target"]:
             context = dict(currency=currency, intraday_structure={"quality": False})
+            if dynamic:
+                context["position_budget_eur"] = RISK_BUDGET[regime]
             assessment = financial(context, price, signal["target"], signal["stop"], fx)
+            if dynamic:
+                assessment["financial_pass"] &= assessment["net_rr"] >= MIN_RR[regime]
         state = book_state(entries, exits)
-        active = [event["signal"]["symbol"] for event in state["open_positions"].values()]
+        open_entries = state["open_positions"].values()
+        active = [event["signal"]["symbol"] for event in open_entries]
+        duplicate = (
+            any(metadata(event["signal"]).get("instrument_key", feed_key(event["signal"]))
+                == metadata(signal).get("instrument_key", feed_key(signal)) for event in open_entries)
+            if dynamic else signal["symbol"] in active
+        )
         if not assessment["financial_pass"]:
             reason = "SKIPPED_RECHECK_FAIL"
-        elif signal["symbol"] in active:
+        elif duplicate:
             reason = "DUPLICATE"
-        elif cap and sum(SECTORS[symbol] == SECTORS[signal["symbol"]] for symbol in active) >= 2:
+        elif dynamic and any(sector_of(event) == position_fields["sector"] for event in open_entries):
             reason = "SECTOR_CAP"
-        elif len(active) >= 6 or state["cash"] < POSITION_BUDGET:
+        elif not dynamic and cap and sum(SECTORS[symbol] == SECTORS[signal["symbol"]] for symbol in active) >= 2:
+            reason = "SECTOR_CAP"
+        elif len(active) >= 6 or state["cash"] < (RISK_BUDGET[regime] if dynamic else POSITION_BUDGET):
             reason = "CAPACITY"
         else:
             quantity = assessment["quantity"]
@@ -469,28 +548,37 @@ def advance_book(ledger, book, feeds, fx_rows, now):
             entries[key] = ledger.append(
                 "ENTRY", f"{book}:entry:{key}", now, book=book, signal_key=key, signal=signal,
                 fill_ts=timestamp, fill_day=bar["day"], quantity=quantity, cost=cost,
-                entry=price, currency=currency, recheck=assessment,
+                entry=price, currency=currency, recheck=assessment, **position_fields,
             )
             continue
         ledger.append("REJECT", f"{book}:reject:{key}", now, book=book, signal_key=key, reason=reason)
     close_positions(ledger, book, entries, exits, feeds, fx_rows, now, now)
-    flag_near_exits(ledger, book, entries, exits, feeds, now)
+    flag_near_exits(ledger, book, entries, exits, feeds, now, break_even=dynamic)
 
 
-def run(*, state_dir=None, smoke=False, now=None):
+def run(*, state_dir=None, smoke=False, now=None, cache_dir=None):
     """Collect observations, advance all books and publish one complete revision."""
     if now is None:
         now = datetime.now(timezone.utc).timestamp()
     if smoke:
         with TemporaryDirectory(prefix="prospective-smoke-") as directory:
             return run_shadow(StateStore(directory), now, smoke=True)
-    return run_shadow(StateStore(DEFAULT_STATE_DIR if state_dir is None else state_dir), now, smoke=False)
+    return run_shadow(StateStore(DEFAULT_STATE_DIR if state_dir is None else state_dir), now, smoke=False, cache_dir=cache_dir)
 
 
-def run_shadow(store, now, smoke):
+def run_shadow(store, now, smoke, cache_dir=None):
+    from time import monotonic
+
+    started = monotonic()
     current = store.load()
     ledger = current.ledger
-    feeds, signals, coverage, fx_rows = collect_feeds(now, smoke)
+    market_data = diagnostics = None
+    if cache_dir is None:
+        feeds, signals, coverage, fx_rows = collect_feeds(now, smoke)
+    else:
+        from a_direct_hourly import collect_cached
+
+        feeds, signals, coverage, fx_rows, market_data, diagnostics = collect_cached(current, now, cache_dir)
     if smoke:
         if len(feeds) != 24 or any(not bars for bars, _, _ in feeds.values()):
             raise ValueError("Smoke run requires all 24 feeds")
@@ -498,19 +586,22 @@ def run_shadow(store, now, smoke):
     for signal in signals:
         ledger.append("SIGNAL", signal["key"], now, signal=signal)
     for book in BOOKS:
-        advance_book(ledger, book, feeds, fx_rows, now)
+        advance_book(ledger, book, feeds, fx_rows, now, market_data=market_data, diagnostics=diagnostics)
     snapshot = store.commit(current.revision, ledger.events, now)
     return dict(
         summary={book: {key: state[key] for key in ("closed", "net", "winrate", "expectancy")}
                  for book, state in snapshot.portfolios.items()},
-        coverage=coverage, events=len(snapshot.ledger.events), revision=snapshot.revision,
+        coverage=coverage, diagnostics=diagnostics, duration_seconds=round(monotonic() - started, 3),
+        events=len(snapshot.ledger.events), revision=snapshot.revision,
         trade_ready=TRADE_READY, broker_verified=BROKER_VERIFIED,
     )
 
 
 def main():
+    from a_direct_universe import DATA
+
     smoke = os.getenv("PROSPECTIVE_SMOKE") == "1"
-    result = run(smoke=smoke)
+    result = run(smoke=smoke, cache_dir=DATA)
     atomic_write(Path("prospective-summary.json"), encode(result) + b"\n")
     print("PROSPECTIVE_MANUAL_SHADOW_REPORT", json.dumps(result["summary"]))
 
