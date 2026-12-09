@@ -252,6 +252,34 @@ class PortfolioTests(unittest.TestCase):
         self.assertLess(entry["cost"], 2625)
         self.assertEqual(actions[2]["reason"], "SECTOR_CAP")
 
+    def test_reset_frees_legacy_technology_sector_but_preserves_new_cap(self):
+        from datetime import datetime
+
+        with TemporaryDirectory() as directory:
+            state = Path(directory) / "books"
+            shutil.copytree(SEED, state)
+            store = engine.StateStore(state)
+            restart = store.load().checkpoint["as_of"] + 1
+            ledger = store.reset(6, restart).ledger
+            day = "2026-12-09"
+            stamp = int(datetime(2026, 12, 9, 15, tzinfo=timezone.utc).timestamp())
+            data, feeds = {}, {}
+            for ticker, rank in (("NVDA", .2), ("MSFT", .1)):
+                row = candidate(ticker, "XNAS")
+                row.update(rank=rank, bars=[dict(high=101, low=99, close=100, date="2026-12-08")] * 20)
+                key = row["instrument_key"]
+                data[key] = row
+                item = signal(ticker, timestamp=stamp)
+                item.update(instrument_key=key)
+                ledger.append("SIGNAL", item["key"], stamp, signal=item)
+                feeds[key] = feed([bar(stamp, day=day)])
+            engine.advance_book(ledger, "RAW-1", feeds, {"USD": FX}, stamp+1800,
+                                market_data=data, diagnostics={"regime": "RISK_ON", "freshness": "fresh"})
+            decisions = [e for e in ledger.active_events if e.get("book") == "RAW-1"]
+            self.assertEqual([e["kind"] for e in decisions], ["ENTRY", "REJECT"])
+            self.assertEqual(decisions[0]["signal"]["symbol"], "NVDA")
+            self.assertEqual(decisions[1]["reason"], "SECTOR_CAP")
+
     def test_break_even_dedup_and_dutch_rendering(self):
         entry = next(iter(engine.StateStore(SEED).load().portfolios["GEN-1"]["open_positions"].values()))
         entry = dict(entry, fill_ts=NOW-1800, fill_day=DAY)

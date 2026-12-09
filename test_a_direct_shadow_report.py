@@ -52,6 +52,41 @@ class TestShadowReport(unittest.TestCase):
         for book in BOOKS:
             self.assertIn(f"## {book}", text)
 
+    def test_reset_preserves_audit_and_next_run_ignores_legacy_signals(self):
+        from a_direct_hourly import retained_signals
+        from research_prospective_a_direct import INITIAL_CASH, StateConflict
+
+        before = self.store.load()
+        old_entry = next(iter(before.portfolios["GEN-1"]["open_positions"].values()))
+        old_files = {name: (self.state / name).read_bytes() for name in StateStore.filenames(6)}
+        now = before.checkpoint["as_of"] + 1800
+        with self.assertRaises(StateConflict):
+            publisher.reset_live(5, state_dir=self.state, report_path=self.report, now=now)
+        self.assertEqual(publisher.reset_live(6, state_dir=self.state, report_path=self.report, now=now), 7)
+        after = self.store.load()
+        self.assertEqual(after.ledger.events[:-1], before.ledger.events)
+        self.assertEqual(after.ledger.events[-1]["kind"], "RESET")
+        self.assertEqual(after.ledger.events[-1]["prev"], before.ledger.head)
+        self.assertEqual(after.ledger.active_events, [])
+        self.assertEqual({name: (self.state / name).read_bytes() for name in old_files}, old_files)
+        self.assertTrue(all(book["cash"] == INITIAL_CASH and not book["open_positions"]
+                            for book in after.portfolios.values()))
+
+        def cached_feeds(snapshot, run_time, directory):
+            self.assertEqual(list(retained_signals(snapshot.ledger.active_events, snapshot.portfolios)), [])
+            return {}, [old_entry["signal"]], [], {}, {}, {
+                "regime": "CAUTION", "freshness": "missing", "cache_age_hours": None,
+                "sectors": {"EU": {}, "US": {}}, "requested": 0, "unavailable": 0,
+            }
+
+        with patch("a_direct_hourly.collect_cached", side_effect=cached_feeds):
+            self.assertEqual(publisher.publish(self.state, self.report, cache_dir=self.state), 8)
+        text = self.report.read_text(encoding="utf-8")
+        self.assertIn("0 actieve logevents", text)
+        self.assertNotIn("NVDA", text)
+        self.assertNotIn("MSFT", text)
+        self.assertEqual(self.store.load().ledger.events, after.ledger.events)
+
     def test_feed_failure_keeps_previous_report_and_revision(self):
         self.report.parent.mkdir()
         self.report.write_text("Vorige stand\n", encoding="utf-8")

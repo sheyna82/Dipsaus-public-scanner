@@ -630,7 +630,7 @@ def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings
         snapshot = StateStore(state_dir).load()
         prior = (load_snapshot(directory, "daily", now) or {}).get("instruments", {})
         legacy = legacy_instruments()
-        for signal in retained_signals(snapshot.ledger.events, snapshot.portfolios):
+        for signal in retained_signals(snapshot.ledger.active_events, snapshot.portfolios):
             key = signal.get("instrument_key", signal["symbol"])
             row = instruments.get(key) or prior.get(key) or legacy.get(key)
             if row:

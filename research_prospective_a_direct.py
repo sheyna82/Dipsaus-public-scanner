@@ -69,6 +69,11 @@ def atomic_write(path, data):
             temp.unlink(missing_ok=True)
 
 
+def latest_reset_index(events):
+    return next((index for index in range(len(events) - 1, -1, -1)
+                 if events[index]["kind"] == "RESET"), -1)
+
+
 class Ledger:
     def __init__(self, events):
         self.events = list(events)
@@ -101,6 +106,16 @@ class Ledger:
         return event
 
     @property
+    def active_events(self):
+        return self.events[latest_reset_index(self.events) + 1:]
+
+    @property
+    def reset_time(self):
+        index = latest_reset_index(self.events)
+        if index != -1:
+            return datetime.fromisoformat(self.events[index]["recorded_at"]).timestamp()
+
+    @property
     def head(self):
         return self.events[-1]["hash"] if self.events else "GENESIS"
 
@@ -120,7 +135,7 @@ def book_state(entries, exits):
 def portfolios_for(events):
     entries = defaultdict(dict)
     exits = defaultdict(dict)
-    for event in events:
+    for event in events[latest_reset_index(events) + 1:]:
         if event["kind"] == "ENTRY":
             entries[event["book"]][event["signal_key"]] = event
         elif event["kind"] == "EXIT":
@@ -183,6 +198,15 @@ class StateStore:
             if isinstance(exc, InvalidState):
                 raise
             raise InvalidState("Unreadable committed snapshot") from exc
+
+    def reset(self, expected_revision, as_of):
+        """Start all books afresh while retaining the hash-linked audit ledger."""
+        current = self.load()
+        if current.revision != expected_revision:
+            raise StateConflict(f"Expected revision {expected_revision}, found {current.revision}")
+        current.ledger.append("RESET", f"portfolio-reset:r{expected_revision + 1}", as_of,
+                              previous_revision=expected_revision, initial_cash=INITIAL_CASH)
+        return self.commit(expected_revision, current.ledger.events, as_of)
 
     @staticmethod
     def checkpoint(revision, ledger, as_of):
@@ -459,7 +483,8 @@ def advance_book(ledger, book, feeds, fx_rows, now, *, market_data=None, diagnos
         regime = diagnostics["regime"]
 
     required, priority, cap = BOOKS[book]
-    history = [event for event in ledger.events if event.get("book") == book]
+    events = ledger.active_events
+    history = [event for event in events if event.get("book") == book]
     entries = {event["signal_key"]: event for event in history if event["kind"] == "ENTRY"}
     exits = {event["signal_key"]: event for event in history if event["kind"] == "EXIT"}
     if dynamic:
@@ -474,7 +499,7 @@ def advance_book(ledger, book, feeds, fx_rows, now, *, market_data=None, diagnos
             }
     decided = {event["signal_key"] for event in history if event["kind"] in ("ENTRY", "REJECT")}
     pending = []
-    for event in ledger.events:
+    for event in events:
         if event["kind"] != "SIGNAL":
             continue
         signal = event["signal"]
@@ -583,8 +608,11 @@ def run_shadow(store, now, smoke, cache_dir=None):
         if len(feeds) != 24 or any(not bars for bars, _, _ in feeds.values()):
             raise ValueError("Smoke run requires all 24 feeds")
         ledger.append("SMOKE_TEST", "smoke-test", now, synthetic=True)
+    reset_time = ledger.reset_time
     for signal in signals:
-        ledger.append("SIGNAL", signal["key"], now, signal=signal)
+        # A previous bar observed again after a reset must not restart the old book.
+        if reset_time is None or signal["signal_ts"] > reset_time:
+            ledger.append("SIGNAL", signal["key"], now, signal=signal)
     for book in BOOKS:
         advance_book(ledger, book, feeds, fx_rows, now, market_data=market_data, diagnostics=diagnostics)
     snapshot = store.commit(current.revision, ledger.events, now)
