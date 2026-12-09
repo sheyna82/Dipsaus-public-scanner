@@ -25,6 +25,9 @@ TRADE_READY = False
 BROKER_VERIFIED = False
 DEFAULT_STATE_DIR = Path("research/prospective-v5")
 SCHEMA_VERSION = 2
+MAX_HOLDING_SESSIONS = 15
+NEAR_EXIT_FRACTION = .015
+NEAR_EXIT_MAX_BAR_AGE = 45 * 60
 BAR_SECONDS = 1800
 POSITION_BUDGET = 3500
 
@@ -364,7 +367,7 @@ def close_positions(ledger, book, entries, exits, feeds, fx_rows, cutoff, now):
                 loss = bar["open"] <= signal["stop"]
                 win = not loss
             age = len(calendar.sessions_in_range(entry["fill_day"], bar["day"]))
-            timeout = age >= 15 and end == calendar.session_close(bar["day"]).timestamp()
+            timeout = age >= MAX_HOLDING_SESSIONS and end == calendar.session_close(bar["day"]).timestamp()
             if loss:
                 outcome, price = "LOSS", min(bar["open"], signal["stop"])
             elif win:
@@ -375,8 +378,44 @@ def close_positions(ledger, book, entries, exits, feeds, fx_rows, cutoff, now):
                 continue
             net = amount(price, entry["quantity"], currency, fx, buy=False) - entry["cost"]
             exits[key] = ledger.append("EXIT", f"{book}:exit:{key}", now, book=book,
-                                       signal_key=key, exit_ts=end, net=net, outcome=outcome)
+                                       signal_key=key, exit_ts=end, net=net, outcome=outcome,
+                                       exit_price=price, currency=currency,
+                                       net_pct=100 * net / entry["cost"])
             break
+
+
+def flag_near_exits(ledger, book, entries, exits, feeds, now):
+    for key, entry in entries.items():
+        if key in exits:
+            continue
+        signal = entry["signal"]
+        bars, calendar, currency = feeds[signal["symbol"]]
+        bar = next((bar for bar in reversed(bars) if bar["ts"] + BAR_SECONDS <= now), None)
+        if bar is None or bar["ts"] < entry["fill_ts"]:
+            continue
+        observed_at = bar["ts"] + BAR_SECONDS
+        if now - observed_at > NEAR_EXIT_MAX_BAR_AGE:
+            continue
+        price = bar["close"]
+        if not signal["stop"] < price < signal["target"]:
+            continue
+        for trigger, level in (("TARGET", signal["target"]), ("STOP", signal["stop"])):
+            gap = abs(level - price)
+            if gap <= level * NEAR_EXIT_FRACTION:
+                ledger.append(
+                    "NEAR_EXIT", f"{book}:near_exit:{trigger}:{key}", now,
+                    book=book, signal_key=key, symbol=signal["symbol"], trigger=trigger,
+                    price=price, currency=currency, level=level, distance_pct=100 * gap / price,
+                    observed_at=observed_at,
+                )
+        age = len(calendar.sessions_in_range(entry["fill_day"], bar["day"]))
+        closes_at = calendar.session_close(bar["day"]).timestamp()
+        if age >= MAX_HOLDING_SESSIONS and now < closes_at:
+            ledger.append(
+                "NEAR_EXIT", f"{book}:near_exit:TIME:{key}", now,
+                book=book, signal_key=key, symbol=signal["symbol"], trigger="TIME",
+                price=price, currency=currency, closes_at=closes_at, observed_at=observed_at,
+            )
 
 
 def advance_book(ledger, book, feeds, fx_rows, now):
@@ -430,11 +469,12 @@ def advance_book(ledger, book, feeds, fx_rows, now):
             entries[key] = ledger.append(
                 "ENTRY", f"{book}:entry:{key}", now, book=book, signal_key=key, signal=signal,
                 fill_ts=timestamp, fill_day=bar["day"], quantity=quantity, cost=cost,
-                entry=price, recheck=assessment,
+                entry=price, currency=currency, recheck=assessment,
             )
             continue
         ledger.append("REJECT", f"{book}:reject:{key}", now, book=book, signal_key=key, reason=reason)
     close_positions(ledger, book, entries, exits, feeds, fx_rows, now, now)
+    flag_near_exits(ledger, book, entries, exits, feeds, now)
 
 
 def run(*, state_dir=None, smoke=False, now=None):
