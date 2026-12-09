@@ -1,7 +1,7 @@
 """Advance the persistent A-direct shadow books and publish a Markdown report."""
 
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -86,22 +86,26 @@ def entry_context(event):
 
 
 def render_report(snapshot, previous_event_count=None, run_result=None):
-    events = snapshot.ledger.events
+    ledger = snapshot.ledger
+    events = ledger.active_events
     signals = [event for event in events if event["kind"] == "SIGNAL"]
-    new_events = [] if previous_event_count is None else events[previous_event_count:]
+    epoch_start = len(ledger.events) - len(events)
+    new_events = [] if previous_event_count is None else ledger.events[max(previous_event_count, epoch_start):]
     new_ids = {event["id"] for event in new_events}
     counts = Counter(event["kind"] for event in new_events)
     as_of = datetime.fromtimestamp(snapshot.checkpoint["as_of"], LOCAL_ZONE)
     lines = [
         "# A-direct shadowrapport",
         "",
-        f"**Revisie {snapshot.revision}** · {as_of:%d-%m-%Y %H:%M %Z} · {len(events)} logevents",
+        f"**Revisie {snapshot.revision}** · {as_of:%d-%m-%Y %H:%M %Z} · {len(events)} actieve logevents",
         "",
         "Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.",
         "",
     ]
     if previous_event_count is None:
-        lines.extend(["Beginstand uit de shadowpilot van 8 december 2026.", ""])
+        start = ("De zes boeken starten opnieuw met alleen kas. De vorige portefeuille staat in het auditlog."
+                 if ledger.reset_time is not None else "Beginstand uit de shadowpilot van 8 december 2026.")
+        lines.extend([start, ""])
     else:
         lines.extend([
             f"Deze run voegde {counts['SIGNAL']} signalen, {counts['ENTRY']} instappen, "
@@ -202,7 +206,24 @@ def publish(state_dir=STATE_DIR, report_path=REPORT_PATH, *, cache_dir=None):
     return after.revision
 
 
+def reset_live(expected_revision, *, state_dir=STATE_DIR, report_path=REPORT_PATH, now=None):
+    if now is None:
+        now = datetime.now(timezone.utc).timestamp()
+    snapshot = StateStore(state_dir).reset(expected_revision, now)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write(report_path, render_report(snapshot).encode("utf-8"))
+    return snapshot.revision
+
+
 if __name__ == "__main__":
+    import argparse
     from a_direct_universe import DATA
 
-    print(f"Published A-direct shadow revision {publish(cache_dir=DATA)}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reset-from-revision", type=int, metavar="REVISION",
+                        help="Start fresh books only if the committed live revision matches")
+    args = parser.parse_args()
+    if args.reset_from_revision is None:
+        print(f"Published A-direct shadow revision {publish(cache_dir=DATA)}")
+    else:
+        print(f"Reset A-direct live state to revision {reset_live(args.reset_from_revision)}")

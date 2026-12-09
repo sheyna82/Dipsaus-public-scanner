@@ -83,7 +83,7 @@ def collect_cached(snapshot, now, directory=DATA, fetch=fetch_intraday):
     aliases = {}
     instruments = {key: metadata[key] for key in shortlist}
     retained = set()
-    for signal in retained_signals(snapshot.ledger.events, snapshot.portfolios):
+    for signal in retained_signals(snapshot.ledger.active_events, snapshot.portfolios):
         key = signal.get("instrument_key", signal["symbol"])
         info = metadata.get(key) or legacy.get(key)
         if info is None and ":" in key:
