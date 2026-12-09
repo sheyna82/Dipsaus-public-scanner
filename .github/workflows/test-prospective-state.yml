@@ -98,16 +98,16 @@ jobs:
           issue=${issues%%$'\n'*}
 
           if [[ -z "$issue" ]]; then
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$report"
-            exit 0
+            issue=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$report")
+          else
+            gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$report"
           fi
 
-          gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$report"
           revision=$(sed -n '/^\*\*Revisie /p' "$report")
           summary=$(sed -n '/^Deze run voegde /p' "$report")
           sha=$(git rev-parse HEAD)
           {
-            printf '%s\n\n' "$revision" "$summary"
+            printf '%s\n\n' '@sheyna82' "$revision" "$summary"
             printf '[Volledig rapport bij deze run](%s/%s/blob/%s/%s)\n' \
               "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$sha" "$report"
           } | gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file -
