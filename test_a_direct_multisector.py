@@ -1,5 +1,9 @@
 """Deterministic coverage for cached, cross-market A-direct runs."""
 
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+import json
+from urllib.error import HTTPError
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import shutil
@@ -126,8 +130,88 @@ class UniverseTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             directory = Path(directory)
             universe.save_snapshot(directory, previous)
-            with patch.object(universe, "listed_us_exchanges", side_effect=OSError("test outage")):
+            with (
+                patch.object(universe, "listed_us_exchanges", side_effect=OSError("directory outage")),
+                patch.object(universe, "wiki_members", side_effect=OSError("wiki outage")),
+                patch.object(universe, "stoxx_members", side_effect=OSError("holdings outage")),
+            ):
                 self.assertEqual(universe.refresh_universe(directory), previous)
+
+    def test_partial_bootstrap_continues_and_reports_exact_exception(self):
+        def wiki(index, listings):
+            if index == "NASDAQ100":
+                raise ValueError("Missing Company column")
+            exchange = {"SP500": "XNYS", "AEX": "XAMS", "DAX": "XETR"}[index]
+            return [universe.instrument("TEST", exchange, index, "Technology")]
+
+        with (
+            TemporaryDirectory() as directory,
+            patch.object(universe, "listed_us_exchanges", return_value={}),
+            patch.object(universe, "wiki_members", side_effect=wiki),
+            patch.object(universe, "stoxx_members",
+                         side_effect=HTTPError("https://example.test/holdings", 406, "Not Acceptable", {}, None)),
+            redirect_stdout(StringIO()) as stdout,
+            redirect_stderr(StringIO()) as stderr,
+        ):
+            root = Path(directory)
+            result = universe.refresh_universe(root)
+            self.assertEqual(universe.load_snapshot(root, "universe"), result)
+        self.assertEqual(result["source_status"], {
+            "SP500": "live", "NASDAQ100": "missing", "AEX": "live", "DAX": "live", "STOXX600": "missing",
+        })
+        self.assertEqual(result["instruments"]["XNAS:NVDA"]["indices"], ["BOOTSTRAP"])
+        self.assertEqual(result["instruments"]["XNYS:TEST"]["indices"], ["SP500"])
+        self.assertIn("NASDAQ100: ValueError: Missing Company column", stderr.getvalue())
+        self.assertIn("STOXX600: HTTPError: HTTP Error 406: Not Acceptable", stderr.getvalue())
+        self.assertIn("Saved validated universe", stdout.getvalue())
+
+    def test_bootstrap_seed_covers_both_regions_when_all_sources_fail(self):
+        with (
+            TemporaryDirectory() as directory,
+            patch.object(universe, "listed_us_exchanges", return_value={}),
+            patch.object(universe, "wiki_members", side_effect=OSError("wiki outage")),
+            patch.object(universe, "stoxx_members", side_effect=OSError("holdings outage")),
+        ):
+            result = universe.refresh_universe(Path(directory))
+        for market in ("EU", "US"):
+            sectors = {row["sector"] for row in result["instruments"].values() if row["market"] == market}
+            self.assertEqual(sectors, set(universe.SECTORS))
+        self.assertEqual(set(result["source_status"].values()), {"missing"})
+
+    def test_wiki_column_variants_and_nasdaq_venue_without_directory(self):
+        html = """<table><tr><th>Company name [1]</th><th>Ticker Symbol</th><th>ICB industry</th></tr>
+        <tr><td>Alphabet</td><td>NASDAQ: GOOGL[2]</td><td>Technology</td></tr></table>"""
+        with patch.object(universe, "get_text", return_value=html), patch.dict(
+            universe.INDEX_FLOORS, {"NASDAQ100": 1}
+        ):
+            rows = universe.wiki_members("NASDAQ100", {})
+        self.assertEqual(rows[0]["instrument_key"], "XNAS:GOOGL")
+        self.assertEqual(rows[0]["sector"], "Information Technology")
+
+    def test_stoxx_csv_and_json_variants(self):
+        csv_text = ("Fund name;Test\nTicker Symbol;Company Name;GICS Sector;Asset Type;Country;"
+                    "Stock Exchange\nAST;Example;Industrials;Equities;Netherlands;Euronext Amsterdam")
+        json_text = json.dumps({"holdings": [{
+            "symbol": "AST", "companyName": "Example", "sector": {"display": "Industrials"},
+            "assetClass": "Equity", "location": "Netherlands", "exchange": "Euronext Amsterdam",
+        }]})
+        for payload in (csv_text, json_text):
+            rows = universe.parse_stoxx_holdings(payload)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["instrument_key"], "XAMS:AST")
+
+    def test_public_fetch_uses_browser_headers(self):
+        url = "https://example.test/index"
+        with patch.object(universe, "urlopen") as request:
+            response = request.return_value.__enter__.return_value
+            response.status = 200
+            response.geturl.return_value = url
+            response.read.return_value = b"example"
+            self.assertEqual(universe.get_text(url, "text/csv"), "example")
+        sent = request.call_args.args[0]
+        self.assertIn("Chrome/", sent.get_header("User-agent"))
+        self.assertEqual(sent.get_header("Accept"), "text/csv")
+        self.assertEqual(sent.get_header("Accept-language"), "en-US,en;q=0.9")
 
     def test_gap_and_deep_pullback(self):
         bars = [dict(high=104, close=100)] * 20

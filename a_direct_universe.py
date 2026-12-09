@@ -4,9 +4,12 @@ import csv
 import io
 import json
 import math
+import re
+import sys
 import time
 from collections import defaultdict
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from statistics import median
 from urllib.request import Request, urlopen
@@ -74,21 +77,51 @@ STOXX = (
 )
 
 
-def get_text(url):
-    request = Request(url, headers={"User-Agent": "DIPSAUS public market research/2.0"})
+BROWSER_HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"),
+    "Accept-Language": "en-US,en;q=0.9",
+}
+INDEX_FLOORS = {"SP500": 480, "NASDAQ100": 95, "AEX": 20, "DAX": 35, "STOXX600": 550}
+INDEX_NAMES = set(INDEX_FLOORS)
+
+
+def progress(message):
+    print(f"[A-direct market data] {message}", flush=True)
+
+
+def warn(step, exc):
+    print(f"[A-direct market data] WARNING {step}: {type(exc).__name__}: {exc}",
+          file=sys.stderr, flush=True)
+
+
+def get_text(url, accept="text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8"):
+    progress(f"GET {url}")
+    request = Request(url, headers={**BROWSER_HEADERS, "Accept": accept})
     with urlopen(request, timeout=20) as response:
-        return response.read().decode("utf-8-sig")
+        payload = response.read()
+        progress(f"HTTP {response.status} · {len(payload)} bytes · {response.geturl()}")
+        return payload.decode("utf-8-sig")
+
+
+@lru_cache(maxsize=1)
+def yahoo_session():
+    from curl_cffi.requests import Session
+
+    return Session(impersonate="chrome", headers=BROWSER_HEADERS)
 
 
 def sector_name(value):
-    name = str(value).strip()
-    return name if name in SECTORS else SECTOR_ALIASES.get(name, "UNKNOWN")
+    name = str(value).strip().casefold()
+    labels = {sector.casefold(): sector for sector in SECTORS}
+    aliases = {source.casefold(): target for source, target in SECTOR_ALIASES.items()}
+    return labels.get(name) or aliases.get(name, "UNKNOWN")
 
 
 def instrument(symbol, exchange, name, sector):
     suffix, _, _, currency = EXCHANGES[exchange]
     symbol = symbol.strip().upper().removesuffix(suffix.upper()) if suffix else symbol.strip().upper()
-    symbol = symbol.replace(".", "-") if not suffix else symbol.replace(" ", "-")
+    symbol = symbol.replace(".", "-").replace(" ", "-")
     return dict(instrument_key=f"{exchange}:{symbol}", yahoo_ticker=symbol + suffix, exchange=exchange,
                 market="US" if currency == "USD" else "EU", currency=currency,
                 company_name=str(name).strip(), sector=sector_name(sector))
@@ -143,8 +176,18 @@ def validate(snapshot, kind):
         raise ValueError("Invalid instrument metadata")
     if kind == "universe":
         covered = {source for row in instruments.values() for source in row["indices"]}
-        if covered != {*SOURCES, "STOXX600"}:
-            raise ValueError("Incomplete index coverage")
+        status = snapshot.get("source_status")
+        if status is None:
+            if covered != INDEX_NAMES:
+                raise ValueError("Incomplete legacy index coverage")
+        else:
+            if set(status) != INDEX_NAMES or not covered <= INDEX_NAMES | {"BOOTSTRAP"}:
+                raise ValueError("Invalid universe source coverage")
+            for source, state in status.items():
+                if state not in {"live", "previous", "missing"} or ((source in covered) != (state != "missing")):
+                    raise ValueError(f"Inconsistent source status: {source}")
+            if {row["market"] for row in instruments.values() if row["sector"] != "UNKNOWN"} != {"EU", "US"}:
+                raise ValueError("Universe requires classified instruments in both regions")
     else:
         if snapshot["regime"] not in {"RISK_ON", "CAUTION", "RISK_OFF"}:
             raise ValueError("Invalid market regime")
@@ -192,76 +235,239 @@ def save_snapshot(directory, snapshot):
 
 def listed_us_exchanges():
     root = "https://www.nasdaqtrader.com/dynamic/SymDir/"
-    nasdaq = csv.DictReader(io.StringIO(get_text(root + "nasdaqlisted.txt")), delimiter="|")
-    other = csv.DictReader(io.StringIO(get_text(root + "otherlisted.txt")), delimiter="|")
     exchanges = {"N": "XNYS", "A": "XASE", "P": "ARCX", "Z": "BATS"}
-    return {**{r["ACT Symbol"]: exchanges[r["Exchange"]] for r in other if r["Exchange"] in exchanges},
-            **{r["Symbol"]: "XNAS" for r in nasdaq if r["Test Issue"] == "N"}}
+    result = {}
+    for filename in ("nasdaqlisted.txt", "otherlisted.txt"):
+        try:
+            rows = csv.DictReader(io.StringIO(get_text(root + filename, "text/plain,*/*;q=0.8")), delimiter="|")
+            for row in rows:
+                if filename == "nasdaqlisted.txt" and row.get("Test Issue") == "N":
+                    result[row["Symbol"]] = "XNAS"
+                elif row.get("Exchange") in exchanges:
+                    result[row["ACT Symbol"]] = exchanges[row["Exchange"]]
+        except (OSError, ValueError, KeyError) as exc:
+            warn(filename, exc)
+    progress(f"US listing directory resolved {len(result)} symbols")
+    return result
+
+
+def normalized_label(value):
+    value = re.sub(r"\[[^]]*\]", "", str(value)).casefold()
+    return re.sub(r"[^a-z0-9]+", "", value)
+
+
+def column_value(row, *labels):
+    return next((row[label] for label in labels if label in row), "")
+
+
+def source_symbol(value):
+    value = str(value).split("[", 1)[0].split(":")[-1].strip().upper()
+    return value if re.fullmatch(r"[A-Z0-9][A-Z0-9. /-]{0,15}", value) and value != "NAN" else ""
+
+
+TICKER_COLUMNS = ("symbol", "ticker", "tickersymbol", "stockticker", "stocksymbol", "tradingsymbol", "yahoofinance")
+NAME_COLUMNS = ("security", "company", "companyname", "name", "issuer", "holdingname", "securityname",
+                "constituent", "constituents")
 
 
 def wiki_members(index, listings):
     import pandas as pd
 
     tables = pd.read_html(io.StringIO(get_text(f"https://en.wikipedia.org/wiki/{SOURCES[index]}")))
-    floor = {"SP500": 480, "NASDAQ100": 95, "AEX": 20, "DAX": 35}[index]
+    floor = INDEX_FLOORS[index]
+    candidate_layouts = []
+    implied_exchange = {"NASDAQ100": "XNAS", "AEX": "XAMS", "DAX": "XETR"}.get(index)
     for table in tables:
-        table.columns = [str(column[-1] if isinstance(column, tuple) else column) for column in table.columns]
-        ticker = next((name for name in ("Symbol", "Ticker", "Ticker symbol") if name in table), None)
-        company = next((name for name in ("Security", "Company", "Name") if name in table), None)
-        if not ticker or not company or len(table) < floor:
+        labels = [tuple(normalized_label(part) for part in column if part)
+                  if isinstance(column, tuple) else (normalized_label(column),) for column in table.columns]
+        if len(table) >= floor:
+            candidate_layouts.append(f"{len(table)} rows, {list(table.columns)!r}")
+        positions = {}
+        for position, names in enumerate(labels):
+            for name in names:
+                positions.setdefault(name, position)
+        if (len(table) < floor or not set(TICKER_COLUMNS).intersection(positions)
+                or not set(NAME_COLUMNS).intersection(positions)):
             continue
-        rows = []
-        for record in table.to_dict("records"):
-            symbol = str(record[ticker]).split("[", 1)[0].split(":")[-1].strip()
-            exchange = ({"AEX": "XAMS", "DAX": "XETR"}.get(index)
-                        or listings.get(symbol) or listings.get(symbol.replace(".", "-")))
+        members = {}
+        for values in table.itertuples(index=False, name=None):
+            row = {label: values[position] for label, position in positions.items()}
+            symbol = source_symbol(column_value(row, *TICKER_COLUMNS))
+            name = column_value(row, *NAME_COLUMNS)
+            if not symbol or not pd.notna(name) or not str(name).strip():
+                continue
+            exchange = implied_exchange or listings.get(symbol) or listings.get(symbol.replace(".", "-"))
+            if not exchange:
+                listing = normalized_label(column_value(row, "exchange", "stockexchange", "listing"))
+                exchange = {"nyse": "XNYS", "nasdaq": "XNAS", "nysearca": "ARCX"}.get(listing)
             if exchange:
-                rows.append(instrument(symbol, exchange, record[company], record.get("GICS Sector", "")))
-        if len(rows) >= floor:
-            return rows
-    raise ValueError(f"No complete constituent table for {index}")
+                member = instrument(symbol, exchange, name, column_value(row, "gicssector", "sector", "icbindustry"))
+                members[member["instrument_key"]] = member
+        if len(members) >= floor:
+            return list(members.values())
+        candidate_layouts.append(f"parsed {len(members)} unique supported listings")
+    raise ValueError(f"No complete constituent table for {index} (minimum {floor}); "
+                     f"candidate layouts: {'; '.join(candidate_layouts) or 'none'}")
+
+
+def holdings_rows(document):
+    if document.lstrip().startswith(("{", "[")):
+        data = json.loads(document)
+        if isinstance(data, dict):
+            for field in ("holdings", "data", "aaData"):
+                if isinstance(data.get(field), list):
+                    data = data[field]
+                    break
+        if not isinstance(data, list):
+            raise ValueError("Holdings JSON has no recognized row array")
+        for row in data:
+            if isinstance(row, dict):
+                yield {normalized_label(key): value.get("display", value.get("raw", ""))
+                       if isinstance(value, dict) else value for key, value in row.items()}
+            elif isinstance(row, list) and len(row) >= 13:
+                # iShares DataTables AJAX response uses the CSV display-column order.
+                values = [value.get("display", value.get("raw", "")) if isinstance(value, dict) else value
+                          for value in row]
+                columns = ("ticker", "name", "sector", "assetclass", "marketvalue", "weight", "notionalvalue",
+                           "quantity", "price", "location", "exchange", "currency", "fxrate")
+                yield dict(zip(columns, values))
+        return
+    lines = document.splitlines()
+    for i, line in enumerate(lines):
+        for delimiter in (",", ";", "\t"):
+            labels = [normalized_label(name) for name in next(csv.reader([line], delimiter=delimiter))]
+            if set(TICKER_COLUMNS).intersection(labels) and set(NAME_COLUMNS).intersection(labels):
+                for row in csv.DictReader(lines[i:], delimiter=delimiter):
+                    yield {normalized_label(key): value for key, value in row.items() if key is not None}
+                return
+    snippet = " ".join(line.strip() for line in lines[:3])[:150]
+    raise ValueError(f"No holdings header in provider response; starts with {snippet!r}")
+
+
+def parse_stoxx_holdings(document):
+    members = {}
+    for row in holdings_rows(document):
+        asset_class = normalized_label(column_value(row, "assetclass", "assettype", "instrumenttype"))
+        if asset_class not in {"equity", "equities", "stock", "stocks"}:
+            continue
+        exchange = str(column_value(row, "exchange", "stockexchange", "listing") or "").strip()
+        location = str(column_value(row, "location", "country", "issuerlocation") or "").strip()
+        venue = VENUE_NAMES.get(exchange) or COUNTRY_EXCHANGE.get(location)
+        ticker = source_symbol(column_value(row, *TICKER_COLUMNS))
+        name = column_value(row, *NAME_COLUMNS)
+        if venue and ticker and name:
+            member = instrument(ticker, venue, name, column_value(row, "sector", "gicssector", "industry"))
+            members[member["instrument_key"]] = member
+    return list(members.values())
 
 
 def stoxx_members():
     # The physical index-tracking ETF publishes its security-level holdings.
-    lines = get_text(STOXX).splitlines()
-    start = next(i for i, line in enumerate(lines) if line.startswith(("Ticker,", '"Ticker",')))
-    output = []
-    for row in csv.DictReader(lines[start:]):
-        if row.get("Asset Class") != "Equity":
-            continue
-        exchange = VENUE_NAMES.get(row.get("Exchange")) or COUNTRY_EXCHANGE.get(row.get("Location"))
-        if exchange and row.get("Ticker") and row.get("Name"):
-            output.append(instrument(row["Ticker"], exchange, row["Name"], row.get("Sector", "")))
-    if len(output) < 550:
-        raise ValueError("Incomplete STOXX 600 holdings")
-    return output
+    errors = []
+    for requested_type in ("csv", "json"):
+        try:
+            rows = parse_stoxx_holdings(get_text(
+                STOXX.replace("fileType=csv", f"fileType={requested_type}"),
+                "text/csv,application/json,text/plain,*/*;q=0.8",
+            ))
+            if len(rows) < INDEX_FLOORS["STOXX600"]:
+                raise ValueError(f"Only {len(rows)} supported holdings (minimum {INDEX_FLOORS['STOXX600']})")
+            return rows
+        except (OSError, ValueError, TypeError, csv.Error) as exc:
+            warn(f"STOXX600 {requested_type}", exc)
+            errors.append(f"{requested_type}: {type(exc).__name__}: {exc}")
+    raise ValueError("STOXX600 refresh failed: " + " | ".join(errors))
+
+
+# Curated listing identities, explicitly tagged BOOTSTRAP rather than index membership.
+BOOTSTRAP = (
+    ("META", "XNAS", "Meta Platforms", "Communication Services"),
+    ("AMZN", "XNAS", "Amazon", "Consumer Discretionary"),
+    ("KO", "XNYS", "Coca-Cola", "Consumer Staples"),
+    ("XOM", "XNYS", "Exxon Mobil", "Energy"),
+    ("JPM", "XNYS", "JPMorgan Chase", "Financials"),
+    ("LLY", "XNYS", "Eli Lilly", "Health Care"),
+    ("CAT", "XNYS", "Caterpillar", "Industrials"),
+    ("NVDA", "XNAS", "NVIDIA", "Information Technology"),
+    ("MSFT", "XNAS", "Microsoft", "Information Technology"),
+    ("NEM", "XNYS", "Newmont", "Materials"),
+    ("PLD", "XNYS", "Prologis", "Real Estate"),
+    ("NEE", "XNYS", "NextEra Energy", "Utilities"),
+    ("DTE", "XETR", "Deutsche Telekom", "Communication Services"),
+    ("BMW", "XETR", "BMW", "Consumer Discretionary"),
+    ("BN", "XPAR", "Danone", "Consumer Staples"),
+    ("TTE", "XPAR", "TotalEnergies", "Energy"),
+    ("ALV", "XETR", "Allianz", "Financials"),
+    ("SAN", "XPAR", "Sanofi", "Health Care"),
+    ("SIE", "XETR", "Siemens", "Industrials"),
+    ("ASML", "XAMS", "ASML", "Information Technology"),
+    ("SAP", "XETR", "SAP", "Information Technology"),
+    ("BAS", "XETR", "BASF", "Materials"),
+    ("VNA", "XETR", "Vonovia", "Real Estate"),
+    ("RWE", "XETR", "RWE", "Utilities"),
+)
 
 
 def refresh_universe(directory=DATA):
     import yfinance as yf
 
+    prior = load_snapshot(directory, "universe")
+    progress("Weekly universe refresh started")
     try:
         listings = listed_us_exchanges()
-        rows = {index: wiki_members(index, listings) for index in SOURCES}
-        rows["STOXX600"] = stoxx_members()
-        instruments = merge_universes(rows)
-        for row in instruments.values():
-            if row["sector"] == "UNKNOWN":
-                try:
-                    row["sector"] = sector_name(yf.Ticker(row["yahoo_ticker"]).get_info().get("sector"))
-                except Exception:
-                    # An unclassified instrument stays visible but cannot take sector capacity.
-                    continue
-        snapshot = dict(schema_version=VERSION, kind="universe", generated_at=time.time(),
-                        instruments=instruments)
-        save_snapshot(directory, snapshot)
     except Exception as exc:
-        prior = load_snapshot(directory, "universe")
+        warn("US listing directory", exc)
+        listings = {}
+    sources, status = {}, {}
+    for index in INDEX_FLOORS:
+        progress(f"Fetching {index} constituents")
+        try:
+            members = stoxx_members() if index == "STOXX600" else wiki_members(index, listings)
+            if not members:
+                raise ValueError("Empty provider response")
+        except Exception as exc:
+            warn(index, exc)
+            previous = [row for row in (prior or {}).get("instruments", {}).values() if index in row["indices"]]
+            if previous:
+                sources[index] = previous
+            status[index] = "previous" if previous else "missing"
+            progress(f"{index}: {status[index]} ({len(previous)} prior listings)")
+        else:
+            sources[index] = members
+            status[index] = "live"
+            progress(f"{index}: parsed {len(members)} listings")
+
+    if prior and "live" not in status.values():
+        progress("All sources failed; retaining previous validated universe")
+        return prior
+
+    if "missing" in status.values():
+        sources["BOOTSTRAP"] = [instrument(*item) for item in BOOTSTRAP]
+        progress(f"Adding {len(BOOTSTRAP)} curated bootstrap listings")
+    instruments = merge_universes(sources)
+    unknown = [row for row in instruments.values() if row["sector"] == "UNKNOWN"]
+    progress(f"Sector enrichment: {len(unknown)} unresolved, up to 60 Yahoo metadata lookups")
+    consecutive_failures = 0
+    for row in unknown[:60]:
+        try:
+            row["sector"] = sector_name(yf.Ticker(row["yahoo_ticker"], session=yahoo_session()).get_info().get("sector"))
+            consecutive_failures = 0
+        except Exception as exc:
+            warn(f"Yahoo sector {row['yahoo_ticker']}", exc)
+            consecutive_failures += 1
+            if consecutive_failures == 3:
+                progress("Pausing sector enrichment after three consecutive failures")
+                break
+    snapshot = dict(schema_version=VERSION, kind="universe", generated_at=time.time(),
+                    instruments=instruments, source_status=status)
+    try:
+        save_snapshot(directory, snapshot)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        warn("universe snapshot publication", exc)
         if prior is None:
             raise
-        print(f"Universe refresh failed ({type(exc).__name__}); retained previous valid snapshot")
         return prior
+    progress(f"Saved validated universe: {len(instruments)} unique listings, source status {status}")
     return snapshot
 
 
@@ -270,16 +476,22 @@ def fx_symbol(currency):
 
 
 def batch_daily(tickers, download=None, pause=time.sleep, chunk_size=60):
+    options = {}
     if download is None:
         from yfinance import download
+
+        options["session"] = yahoo_session()
     result = {}
     tickers = list(dict.fromkeys(tickers))
+    progress(f"Downloading Yahoo daily history for {len(tickers)} tickers (batch size {chunk_size})")
     for offset in range(0, len(tickers), chunk_size):
         pending = tickers[offset:offset + chunk_size]
+        batch = offset // chunk_size + 1
         for attempt in range(3):
+            progress(f"Yahoo daily batch {batch}, attempt {attempt + 1}: {len(pending)} tickers")
             try:
                 frame = download(pending, period="2y", interval="1d", group_by="ticker",
-                                 auto_adjust=False, progress=False, threads=4, timeout=8)
+                                 auto_adjust=False, progress=False, threads=4, timeout=8, **options)
                 for ticker in pending:
                     if ticker not in frame.columns.get_level_values(0):
                         continue
@@ -295,12 +507,18 @@ def batch_daily(tickers, download=None, pause=time.sleep, chunk_size=60):
                 pending = [ticker for ticker in pending if ticker not in result]
                 if not pending:
                     break
-            except (OSError, ValueError, RuntimeError, KeyError):
-                pass
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+                warn(f"Yahoo daily batch {batch}, attempt {attempt + 1}", exc)
+                pending = [ticker for ticker in pending if ticker not in result]
+                if not pending:
+                    break
             if attempt < 2:
                 pause(2 ** (attempt + 1))
+        if pending:
+            progress(f"Yahoo daily batch {batch}: missing {', '.join(pending)} after retries")
         if offset + chunk_size < len(tickers):
             pause(2)
+    progress(f"Yahoo daily download complete: {len(result)}/{len(tickers)} tickers")
     return result
 
 
@@ -334,8 +552,9 @@ def earnings_status(row, now):
     day = datetime.fromtimestamp(now, calendar.tz).date().isoformat()
     end = calendar.sessions_window(calendar.date_to_session(day, direction="next"), 4)[-1].date()
     try:
-        dates = yf.Ticker(row["yahoo_ticker"]).calendar.get("Earnings Date", [])
-    except Exception:
+        dates = yf.Ticker(row["yahoo_ticker"], session=yahoo_session()).calendar.get("Earnings Date", [])
+    except Exception as exc:
+        warn(f"Yahoo earnings {row['yahoo_ticker']}", exc)
         return "unknown"
     if not dates:
         return "unknown"
@@ -398,6 +617,7 @@ def select_shortlist(ranked, now, check_earnings=earnings_status):
 
 def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings=earnings_status, state_dir=None):
     now = time.time() if now is None else now
+    progress("Daily shortlist refresh started")
     universe = load_snapshot(directory, "universe", now)
     if universe is None:
         raise ValueError("Run the weekly universe builder before preparing the shortlist")
@@ -427,16 +647,22 @@ def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings
     for ticker, bars in histories.items():
         if ticker not in fx_tickers.values():
             histories[ticker] = [bar for bar in bars if bar["date"] < today]
-    if (any(not histories.get(ticker) for ticker in (*BENCHMARKS.values(), "QQQ", "^VIX", "EURUSD=X"))
-            or sum(bool(histories.get(ticker)) for ticker in tickers) < .85 * len(tickers)):
-        raise ValueError("Incomplete daily download; retained previous shortlist")
+    missing = [ticker for ticker in (*BENCHMARKS.values(), "QQQ", "^VIX", "EURUSD=X")
+               if not histories.get(ticker)]
+    covered = sum(bool(histories.get(ticker)) for ticker in tickers)
+    progress(f"Daily history coverage: {covered}/{len(tickers)} listings")
+    if missing or covered < .85 * len(tickers):
+        raise ValueError(f"Incomplete daily download ({covered}/{len(tickers)} listings; "
+                         f"missing benchmarks/FX: {missing}); retained previous shortlist")
     fx = {currency: [
         dict(ts=datetime.fromisoformat(bar["date"]).replace(tzinfo=timezone.utc).timestamp(),
              close=bar["close"] * (100 if currency == "GBp" else 1))
         for bar in histories.get(ticker, [])[-35:]
     ] for currency, ticker in fx_tickers.items()}
     ranked = rank_candidates(instruments, histories, {c: rows[-1]["close"] for c, rows in fx.items() if rows})
+    progress(f"Liquidity, trend and ATR gates passed by {sum(map(len, ranked.values()))} candidates")
     selected = select_shortlist(ranked, now, check_earnings)
+    progress(f"Earnings screening complete: {len(selected)} selected")
     for key, row in retained.items():
         bars = histories.get(row["yahoo_ticker"], [])
         if key not in selected and len(bars) >= 65:
@@ -448,6 +674,7 @@ def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings
     snapshot = dict(schema_version=VERSION, kind="daily", generated_at=now, regime=regime_for(histories),
                     shortlist=list(selected), instruments={**instruments, **retained, **selected}, fx=fx)
     save_snapshot(directory, snapshot)
+    progress(f"Saved daily snapshot: regime {snapshot['regime']}, {len(selected)} shortlisted listings")
     return snapshot
 
 
