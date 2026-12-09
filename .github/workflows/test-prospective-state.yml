@@ -23,8 +23,8 @@ on:
     branches: [main]
     paths: *prospective_paths
   schedule:
-    - cron: '35 8 * * 1-5'
-    - cron: '5 15 * * 1-5'
+    - cron: '5 8-14 * * 1-5'
+    - cron: '35 14-21 * * 1-5'
   workflow_dispatch:
     inputs:
       run_shadow:
@@ -64,6 +64,7 @@ jobs:
     permissions:
       contents: write
       issues: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,18 +93,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           report=reports/a-direct-latest.md
-          title='DIPSAUS A-direct shadowrapport'
-          endpoint="repos/$GITHUB_REPOSITORY/issues"
-          issues=$(gh api --paginate "$endpoint?state=open&per_page=100" --jq '
-            .[] | select(.pull_request == null and .user.login == "github-actions[bot]"
-              and .title == "DIPSAUS A-direct shadowrapport") | .number')
-          issue=${issues%%$'\n'*}
-
-          if [[ -z "$issue" ]]; then
-            issue=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$report")
-          else
-            gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$report"
-          fi
+          issue=80
+          gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$report"
 
           revision=$(sed -n '/^\*\*Revisie /p' "$report")
           summary=$(sed -n '/^Deze run voegde /p' "$report")
@@ -117,10 +108,14 @@ jobs:
         if: ${{ !cancelled() && steps.publish_state.outcome == 'success' }}
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GH_TOKEN: ${{ github.token }}
+          A_DIRECT_SCHEDULE: ${{ github.event.schedule }}
         run: |
           python - <<'PY'
           from pathlib import Path
+          from datetime import datetime
           import os
+          import re
           import subprocess
           from urllib.error import HTTPError
 
@@ -130,6 +125,26 @@ jobs:
           lines = report.read_text(encoding="utf-8").splitlines()
           revision = next(line.replace("**", "") for line in lines if line.startswith("**Revisie "))
           summary = next(line for line in lines if line.startswith("Deze run voegde "))
+          counts = re.fullmatch(
+              r"Deze run voegde \d+ signalen, (\d+) instappen, \d+ afwijzingen en \d+ uitstappen toe\.",
+              summary,
+          )
+          if counts is None:
+              raise SystemExit("Kan het aantal nieuwe instappen niet lezen")
+          if os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch" and int(counts[1]) == 0:
+              opening_hours = {"5 8-14 * * 1-5": 8, "35 14-21 * * 1-5": 14}
+              schedule_hour = opening_hours.get(os.environ["A_DIRECT_SCHEDULE"])
+              if os.environ["GITHUB_EVENT_NAME"] != "schedule" or schedule_hour is None:
+                  raise SystemExit(0)
+              # Use the run creation time so job queueing and retries do not shift the hour.
+              created_at = subprocess.check_output(
+                  ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
+                   "--jq", ".created_at"],
+                  text=True,
+              ).strip()
+              if datetime.fromisoformat(created_at).hour != schedule_hour:
+                  raise SystemExit(0)
+
           sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
           url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/blob/{sha}/{report}"
           topic = ntfy_topic()
