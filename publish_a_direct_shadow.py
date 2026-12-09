@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from research_prospective_a_direct import BOOKS, StateStore, atomic_write, run
+from research_prospective_a_direct import BOOKS, MAX_HOLDING_SESSIONS, StateStore, atomic_write, run
 
 STATE_DIR = Path("state/a-direct-live")
 REPORT_PATH = Path("reports/a-direct-latest.md")
@@ -18,6 +18,50 @@ def local_time(timestamp):
 
 def euro(amount):
     return f"€ {amount:,.2f}".translate(str.maketrans(",.", ".,"))
+
+
+def quote(value, currency):
+    return f"{currency} {value:.2f}"
+
+
+def action_detail(event):
+    kind = event["kind"]
+    book = event["book"]
+    currency = event["currency"]
+    if kind == "ENTRY":
+        signal = event["signal"]
+        ticker, entry, quantity = signal["symbol"], event["entry"], event["quantity"]
+        stop, target = signal["stop"], signal["target"]
+        risk = (entry - stop) / entry * 100
+        upside = (target - entry) / entry * 100
+        generator = "ja" if signal["generator"] else "nee"
+        return (
+            f"INSTAP: {ticker} ({book}) · {quantity} × {quote(entry, currency)}"
+            f" · positiewaarde {quote(entry * quantity, currency)} · kosten {euro(event['cost'])}. "
+            f"Onderbouwing: sessiedip {signal['drop']:+.2%}, herstel vanaf sessiebodem "
+            f"{signal['rebound']:+.2%}, generator {generator}. "
+            f"Exitplan: stop-loss {quote(stop, currency)} ({risk:.2f}% koersrisico), "
+            f"take-profit {quote(target, currency)} ({upside:.2f}% opwaarts), "
+            f"netto R/R {event['recheck']['net_rr']:.2f}. "
+            f"Tijdstop bij slot van handelssessie {MAX_HOLDING_SESSIONS}, met de instapsessie als dag 1."
+        )
+    if kind == "NEAR_EXIT":
+        ticker, price = event["symbol"], quote(event["price"], currency)
+        prefix = f"LET OP (NADERT EXIT): {ticker} ({book}, {price})"
+        if event["trigger"] == "TIME":
+            return f"{prefix} nadert de tijdstop bij het beursslot van {local_time(event['closes_at'])}."
+        level = "take-profit" if event["trigger"] == "TARGET" else "stop-loss"
+        return (
+            f"{prefix} nadert {level} {quote(event['level'], currency)}, "
+            f"nog {event['distance_pct']:.2f}% te gaan."
+        )
+    reason = {"WIN": "take-profit geraakt", "LOSS": "stop-loss geraakt", "TIMEOUT": "tijdstop bij beursslot"}
+    ticker = event["signal_key"].split(":", 1)[0]
+    return (
+        f"UITSTAP: {ticker} ({book}) · {quote(event['exit_price'], currency)}"
+        f" · {reason[event['outcome']]} · gerealiseerd netto {euro(event['net'])}"
+        f" ({event['net_pct']:+.2f}%)."
+    )
 
 
 def render_report(snapshot, previous_event_count=None):
@@ -40,9 +84,16 @@ def render_report(snapshot, previous_event_count=None):
     else:
         lines.extend([
             f"Deze run voegde {counts['SIGNAL']} signalen, {counts['ENTRY']} instappen, "
-            f"{counts['REJECT']} afwijzingen en {counts['EXIT']} uitstappen toe.",
+            f"{counts['REJECT']} afwijzingen en {counts['EXIT']} uitstappen toe. "
+            f"Nadert exit: {counts['NEAR_EXIT']}.",
             "",
         ])
+    actions = [action_detail(event) for event in new_events
+               if event["kind"] in {"ENTRY", "NEAR_EXIT", "EXIT"}]
+    if actions:
+        lines.extend(["## Nieuwe acties", ""])
+        lines.extend(f"- {action}" for action in actions)
+        lines.append("")
     lines.extend(["| Boek | Kas | Open posities |", "|---|---:|---|"])
     for book in BOOKS:
         portfolio = snapshot.portfolios[book]
