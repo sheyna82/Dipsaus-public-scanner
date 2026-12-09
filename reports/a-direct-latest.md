@@ -1,10 +1,10 @@
 # A-direct shadowrapport
 
-**Revisie 7** · 09-12-2026 10:14 CET · 24 logevents
+**Revisie 8** · 09-12-2026 10:15 CET · 24 logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
-Deze run voegde 0 signalen, 0 instappen, 4 afwijzingen en 0 uitstappen toe.
+Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe.
 
 | Boek | Kas | Open posities |
 |---|---:|---|
@@ -29,7 +29,7 @@ Deze run voegde 0 signalen, 0 instappen, 4 afwijzingen en 0 uitstappen toe.
 
 **Instappen en afwijzingen**
 
-- **Nieuw** · 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
+- 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
 - 08-12 09:37 CET · NVDA afgewezen · `DUPLICATE`
 - 07-12 21:00 CET · MSFT × 8 à 453.00
 - 07-12 21:00 CET · NVDA × 29 à 129.28
@@ -52,7 +52,7 @@ Geen.
 
 **Instappen en afwijzingen**
 
-- **Nieuw** · 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
+- 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
 - 08-12 09:37 CET · NVDA afgewezen · `DUPLICATE`
 - 07-12 21:00 CET · MSFT × 8 à 453.00
 - 07-12 21:00 CET · NVDA × 29 à 129.28
@@ -111,7 +111,7 @@ Geen.
 
 **Instappen en afwijzingen**
 
-- **Nieuw** · 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
+- 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
 - 08-12 09:37 CET · NVDA afgewezen · `DUPLICATE`
 - 07-12 21:00 CET · MSFT × 8 à 453.00
 - 07-12 21:00 CET · NVDA × 29 à 129.28
@@ -134,7 +134,7 @@ Geen.
 
 **Instappen en afwijzingen**
 
-- **Nieuw** · 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
+- 09-12 10:14 CET · NVDA afgewezen · `DUPLICATE`
 - 08-12 09:37 CET · NVDA afgewezen · `DUPLICATE`
 - 07-12 21:00 CET · MSFT × 8 à 453.00
 - 07-12 21:00 CET · NVDA × 29 à 129.28
