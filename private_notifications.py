@@ -39,22 +39,36 @@ def phase(row):
     return 'BOTTOM-RECOVERY'
 
 
+def ntfy_topic():
+    import re
+
+    topic = os.environ.get('NTFY_TOPIC', '')
+    if not topic:
+        raise RuntimeError('NOTIFICATION_SECRET_NOT_CONFIGURED')
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', topic):
+        raise RuntimeError('NOTIFICATION_TOPIC_INVALID')
+    return topic
+
+
+def send_ntfy(topic, symbol, body):
+    """Send one message using the shared DIPSAUS ntfy transport."""
+    req = urllib.request.Request(
+        'https://ntfy.sh/' + topic, data=body.encode(), method='POST',
+        headers={'Title': 'DIPSAUS - ' + symbol, 'Priority': '5'})
+    with urllib.request.urlopen(req, timeout=15) as response:
+        if not 200 <= response.status < 300:
+            raise RuntimeError('NOTIFICATION_DELIVERY_UNCERTAIN')
+
+
 def reserve_send(store, state, key, record, symbol, body, sender=None):
     """Persist delivery outcomes; never silently treat a failed push as sent.
 
     An ambiguous network outcome is intentionally NOT automatically retried:
     the ntfy server may have accepted it before the connection failed.
     """
-    import re
     from urllib.error import HTTPError
 
-    topic = None
-    if sender is None:
-        topic = os.environ.get('NTFY_TOPIC', '')
-        if not topic:
-            raise RuntimeError('NOTIFICATION_SECRET_NOT_CONFIGURED')
-        if not re.fullmatch(r'[A-Za-z0-9_-]+', topic):
-            raise RuntimeError('NOTIFICATION_TOPIC_INVALID')
+    topic = ntfy_topic() if sender is None else None
 
     record['delivery'] = 'reserved'
     state['signals'][key] = record
@@ -63,12 +77,7 @@ def reserve_send(store, state, key, record, symbol, body, sender=None):
         if sender:
             sender(symbol, body)
         else:
-            req = urllib.request.Request(
-                'https://ntfy.sh/' + topic, data=body.encode(), method='POST',
-                headers={'Title': 'DIPSAUS - ' + symbol, 'Priority': '5'})
-            with urllib.request.urlopen(req, timeout=15) as response:
-                if not 200 <= response.status < 300:
-                    raise RuntimeError('NOTIFICATION_DELIVERY_UNCERTAIN')
+            send_ntfy(topic, symbol, body)
     except HTTPError as exc:
         # A definite HTTP rejection is not a delivered notification.
         record['delivery'] = 'rejected'
