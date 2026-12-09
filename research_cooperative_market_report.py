@@ -250,9 +250,9 @@ def financial_assessment(out,price,target,invalid,currency,f,live):
     rate=1/f['close'] if f else 1
     # User-specified fee profile; combined spread/slippage allowance per side.
     fee=2 if currency=='USD' else 3.90
-    slip=.001; spread=0; fx_buffer=.0025 if currency=='USD' else 0
+    slip=.001; spread=0; fx_buffer=.0025 if currency!='EUR' else 0
     entry=price*(1+slip+spread)*rate*(1+fx_buffer)
-    qty=max(0,math.floor((3500-fee)/entry))
+    qty=max(0,math.floor((out.get('position_budget_eur', 3500)-fee)/entry))
     cost=qty*entry+fee
     proceeds=lambda p:qty*p*(1-slip-spread)*rate*(1-fx_buffer)-fee
     gain=proceeds(target)-cost

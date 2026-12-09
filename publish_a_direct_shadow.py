@@ -44,27 +44,48 @@ def action_detail(event):
             f"take-profit {quote(target, currency)} ({upside:.2f}% opwaarts), "
             f"netto R/R {event['recheck']['net_rr']:.2f}. "
             f"Tijdstop bij slot van handelssessie {MAX_HOLDING_SESSIONS}, met de instapsessie als dag 1."
+            + entry_context(event)
         )
     if kind == "NEAR_EXIT":
         ticker, price = event["symbol"], quote(event["price"], currency)
         prefix = f"LET OP (NADERT EXIT): {ticker} ({book}, {price})"
         if event["trigger"] == "TIME":
-            return f"{prefix} nadert de tijdstop bij het beursslot van {local_time(event['closes_at'])}."
+            return f"{prefix} nadert de tijdstop bij het beursslot van {local_time(event['closes_at'])}." + entry_context(event)
         level = "take-profit" if event["trigger"] == "TARGET" else "stop-loss"
         return (
             f"{prefix} nadert {level} {quote(event['level'], currency)}, "
-            f"nog {event['distance_pct']:.2f}% te gaan."
+            f"nog {event['distance_pct']:.2f}% te gaan." + entry_context(event)
+        )
+    if kind == "MOVE_STOP_BE":
+        return (
+            f"STOP NAAR BREAK-EVEN: {event['symbol']} ({book}) · +1R bereikt op een gesloten 30-minutenbar"
+            f" · referentie voor de brokerstop {quote(event['new_stop'], currency)}"
+            " · instapprijs vóór kosten. Controleer de actuele biedprijs en bestaande stop bij je broker."
+            + entry_context(event)
         )
     reason = {"WIN": "take-profit geraakt", "LOSS": "stop-loss geraakt", "TIMEOUT": "tijdstop bij beursslot"}
-    ticker = event["signal_key"].split(":", 1)[0]
+    ticker = event.get("symbol") or event["signal_key"].rsplit(":", 1)[0].split(":")[-1]
     return (
         f"UITSTAP: {ticker} ({book}) · {quote(event['exit_price'], currency)}"
         f" · {reason[event['outcome']]} · gerealiseerd netto {euro(event['net'])}"
-        f" ({event['net_pct']:+.2f}%)."
+        f" ({event['net_pct']:+.2f}%)." + entry_context(event)
     )
 
 
-def render_report(snapshot, previous_event_count=None):
+def entry_context(event):
+    if not event.get("sector"):
+        return ""
+    strength = event.get("relative_strength")
+    relative = f"{strength:+.2%}" if strength is not None else "onbekend"
+    earnings = ("onbekend, controleer de cijferdatum vóór een order"
+                if event["earnings_status"] == "unknown" else "geen bevestigde cijfers in de komende vijf sessies")
+    return (
+        f" Sector {event['sector']} · {event['market']}/{event['exchange']} · regime {event['market_regime']}"
+        f" · relatieve sterkte {relative} · cijfers {earnings}."
+    )
+
+
+def render_report(snapshot, previous_event_count=None, run_result=None):
     events = snapshot.ledger.events
     signals = [event for event in events if event["kind"] == "SIGNAL"]
     new_events = [] if previous_event_count is None else events[previous_event_count:]
@@ -85,11 +106,26 @@ def render_report(snapshot, previous_event_count=None):
         lines.extend([
             f"Deze run voegde {counts['SIGNAL']} signalen, {counts['ENTRY']} instappen, "
             f"{counts['REJECT']} afwijzingen en {counts['EXIT']} uitstappen toe. "
-            f"Nadert exit: {counts['NEAR_EXIT']}.",
+            f"Nadert exit: {counts['NEAR_EXIT']}. Stop naar break-even: {counts['MOVE_STOP_BE']}.",
+            "",
+        ])
+    if run_result and run_result.get("diagnostics"):
+        diagnostics = run_result["diagnostics"]
+        sectors = " · ".join(
+            f"{market}: " + (", ".join(f"{sector} {count}" for sector, count in counts.items()) or "geen")
+            for market, counts in diagnostics["sectors"].items()
+        )
+        age = diagnostics["cache_age_hours"]
+        cache = diagnostics["freshness"] if age is None else f"{diagnostics['freshness']} ({age} u)"
+        lines.extend([
+            f"Scanner: {run_result['duration_seconds']:.3f} s · regime {diagnostics['regime']} · dagcache {cache}"
+            f" · intradayfeeds {diagnostics['requested']}, onbeschikbaar {diagnostics['unavailable']}.",
+            "",
+            f"Shortlist per regio en sector: {sectors}.",
             "",
         ])
     actions = [action_detail(event) for event in new_events
-               if event["kind"] in {"ENTRY", "NEAR_EXIT", "EXIT"}]
+               if event["kind"] in {"ENTRY", "MOVE_STOP_BE", "NEAR_EXIT", "EXIT"}]
     if actions:
         lines.extend(["## Nieuwe acties", ""])
         lines.extend(f"- {action}" for action in actions)
@@ -141,7 +177,7 @@ def describe(event):
             f"{local_time(signal['signal_ts'])} · {signal['symbol']} op {signal['price']:.2f}"
             f" · netto R/R {signal['financial']['net_rr']:.2f} · generator {generator}"
         )
-    symbol = event["signal_key"].split(":", 1)[0]
+    symbol = event.get("symbol") or event["signal_key"].rsplit(":", 1)[0].split(":")[-1]
     if kind == "ENTRY":
         return f"{local_time(event['fill_ts'])} · {symbol} × {event['quantity']} à {event['entry']:.2f}"
     if kind == "EXIT":
@@ -153,17 +189,20 @@ def describe(event):
     return f"{local_time(recorded_at)} · {symbol} afgewezen · `{event['reason']}`"
 
 
-def publish(state_dir=STATE_DIR, report_path=REPORT_PATH):
+def publish(state_dir=STATE_DIR, report_path=REPORT_PATH, *, cache_dir=None):
     store = StateStore(state_dir)
     before = store.load()
-    result = run(state_dir=state_dir, smoke=False)
+    options = {} if cache_dir is None else {"cache_dir": cache_dir}
+    result = run(state_dir=state_dir, smoke=False, **options)
     after = store.load()
     if after.revision != result["revision"]:
         raise RuntimeError("State revision changed before rendering the report")
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(report_path, render_report(after, len(before.ledger.events)).encode("utf-8"))
+    atomic_write(report_path, render_report(after, len(before.ledger.events), result).encode("utf-8"))
     return after.revision
 
 
 if __name__ == "__main__":
-    print(f"Published A-direct shadow revision {publish()}")
+    from a_direct_universe import DATA
+
+    print(f"Published A-direct shadow revision {publish(cache_dir=DATA)}")
