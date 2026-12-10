@@ -85,6 +85,37 @@ def entry_context(event):
     )
 
 
+def shortlist_section(rows, freshness):
+    lines = ["", "## Actieve shortlist", ""]
+    if rows is None:
+        return lines + ["Geen geldige dagcache beschikbaar."]
+    if freshness == "stale":
+        lines.extend(["Laatste geldige shortlist uit een verouderde dagcache.", ""])
+    for market in ("EU", "US"):
+        lines.extend([f"### {market}", ""])
+        sectors = {}
+        for row in rows:
+            if row["market"] == market:
+                sectors.setdefault(row["sector"], []).append(row)
+        if not sectors:
+            lines.append("Geen kandidaten.")
+        for sector, candidates in sorted(sectors.items()):
+            names = []
+            for row in candidates:
+                ticker = row["yahoo_ticker"]
+                name = " ".join((row.get("company_name") or "").split())
+                strength = row.get("relative_strength")
+                label = f"`{ticker}`"
+                if name and name != ticker:
+                    label += f" {name}"
+                if strength is not None:
+                    label += f" ({strength:+.1%} RS)"
+                names.append(label)
+            lines.append(f"- **{sector}** · " + " · ".join(names))
+        lines.append("")
+    return lines[:-1]
+
+
 def render_report(snapshot, previous_event_count=None, run_result=None):
     ledger = snapshot.ledger
     events = ledger.active_events
@@ -169,6 +200,9 @@ def render_report(snapshot, previous_event_count=None, run_result=None):
                 if index < start and not is_new:
                     continue
                 lines.append(f"- {'**Nieuw** · ' if is_new else ''}{describe(event)}")
+    diagnostics = (run_result or {}).get("diagnostics") or {}
+    if "shortlist" in diagnostics:
+        lines.extend(shortlist_section(diagnostics["shortlist"], diagnostics["freshness"]))
     return "\n".join(lines) + "\n"
 
 

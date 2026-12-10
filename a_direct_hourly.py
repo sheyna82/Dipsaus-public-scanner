@@ -170,6 +170,11 @@ def collect_cached(snapshot, now, directory=DATA, fetch=fetch_intraday):
                           for sector in sorted({metadata[key]["sector"] for key in shortlist
                                                 if metadata[key]["market"] == region})}
                  for region in ("EU", "US")},
+        shortlist=[
+            {field: metadata[key].get(field) for field in
+             ("market", "sector", "yahoo_ticker", "company_name", "relative_strength")}
+            for key in shortlist
+        ] if daily is not None else None,
         requested=len(active), unavailable=sum(row["error"] is not None for row in coverage),
     )
     return feeds, signals, coverage, fx_rows, metadata, diagnostics
