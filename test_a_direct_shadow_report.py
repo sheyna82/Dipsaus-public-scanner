@@ -110,6 +110,8 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
         issue = issue.split("- name: Send A-direct mobile notification via ntfy", 1)[0]
         self.assertIn("issue=80", issue)
         self.assertIn('gh issue edit "$issue"', issue)
+        self.assertIn('gh issue comment "$issue"', issue)
+        self.assertNotIn("@sheyna82", issue)
         self.assertNotIn("\n        if:", issue)
 
     def test_ntfy_sends_only_for_manual_opening_or_entry(self):
