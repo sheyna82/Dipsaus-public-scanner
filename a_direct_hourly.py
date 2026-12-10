@@ -7,6 +7,7 @@ import math
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 
+from a_direct_run_support import is_current_daily
 from a_direct_universe import DATA, EXCHANGES, fx_symbol, instrument, load_snapshot
 from research_prospective_a_direct import BOOKS, BAR_SECONDS, complete_bars, find_signal, prior_fx
 from us_momentum_recovery_discovery import CHART, get_json
@@ -77,7 +78,7 @@ def collect_cached(snapshot, now, directory=DATA, fetch=fetch_intraday):
     metadata = {**(universe or {}).get("instruments", {}), **(daily or {}).get("instruments", {})}
     shortlist = (daily or {}).get("shortlist", [])
     regime = (daily or {}).get("regime", "CAUTION")
-    fresh = daily is not None and now - daily["generated_at"] <= STALE_AFTER
+    fresh = is_current_daily(daily, now) and now - daily["generated_at"] <= STALE_AFTER
     fx_rows = dict((daily or {}).get("fx", {}))
     legacy = legacy_instruments()
     aliases = {}

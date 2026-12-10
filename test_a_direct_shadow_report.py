@@ -119,12 +119,15 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
         cases = (
             ("manual", "workflow_dispatch", "", 16, (0, 0, 0, 0), True),
             ("Europe opens", "schedule", europe, 8, (0, 0, 0, 0), True),
+            ("Europe late opening", "schedule", europe, 10, (0, 0, 0, 0), True),
+            ("Europe already reserved", "schedule", europe, 10, (0, 0, 0, 0), False),
             ("US opens", "schedule", us, 14, (0, 0, 0, 0), True),
+            ("US late opening", "schedule", us, 16, (0, 0, 0, 0), True),
             ("same hour on Europe cron", "schedule", europe, 14, (0, 0, 0, 0), False),
-            ("no events", "schedule", us, 15, (0, 0, 0, 0), False),
-            ("duplicate rejection", "schedule", us, 15, (0, 0, 3, 0), False),
-            ("new signal and exit", "schedule", europe, 9, (1, 0, 0, 1), False),
-            ("new entry", "schedule", europe, 9, (0, 1, 0, 0), True),
+            ("no events", "schedule", us, 17, (0, 0, 0, 0), False),
+            ("duplicate rejection", "schedule", us, 17, (0, 0, 3, 0), False),
+            ("new signal and exit", "schedule", europe, 11, (1, 0, 0, 1), False),
+            ("new entry", "schedule", europe, 11, (0, 1, 0, 0), True),
         )
         actions = {
             "new entry": "INSTAP: NVDA (RAW-1)",
@@ -132,8 +135,8 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
             "exit": "UITSTAP: NVDA (RAW-1)",
         }
         cases += (
-            ("near exit", "schedule", europe, 9, (0, 0, 0, 0), True),
-            ("exit", "schedule", us, 15, (0, 0, 0, 1), True),
+            ("near exit", "schedule", europe, 11, (0, 0, 0, 0), True),
+            ("exit", "schedule", us, 17, (0, 0, 0, 1), True),
         )
         for name, event, schedule, hour, counts, should_send in cases:
             with self.subTest(name=name):
@@ -146,7 +149,13 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                 env = dict(GITHUB_EVENT_NAME=event, A_DIRECT_SCHEDULE=schedule, GITHUB_RUN_ID="123",
                            GITHUB_SERVER_URL="https://github.com", GITHUB_REPOSITORY="owner/repo")
 
-                def command(args, *, text):
+                opening = None
+                if "open" in name:
+                    opening = "EU" if schedule == europe else "US"
+                    header = f"Sessiestart {opening}\n{header}"
+                reserved = {"2026-12-09:EU"} if name == "Europe already reserved" else set()
+
+                def command(args, *, text, timeout=None):
                     if args[0] == "gh":
                         self.assertEqual(args, ["gh", "api", "repos/owner/repo/actions/runs/123",
                                                 "--jq", ".created_at"])
@@ -158,6 +167,8 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                     patch.dict("os.environ", env),
                     patch("pathlib.Path.read_text", return_value=report),
                     patch("subprocess.check_output", side_effect=command),
+                    patch("a_direct_run_support.opening_claims", return_value=reserved),
+                    patch("a_direct_run_support.reserve_opening") as reserve,
                     patch("private_notifications.ntfy_topic", return_value="test-topic") as topic,
                     patch("private_notifications.send_ntfy") as send,
                 ):
@@ -168,12 +179,68 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                             f"{header}\nhttps://github.com/owner/repo/blob/test-commit/reports/a-direct-latest.md"
                             + (f"\n\n{action}" if action else ""),
                         )
+                        if opening:
+                            reserve.assert_called_once_with(f"2026-12-09:{opening}")
+                        else:
+                            reserve.assert_not_called()
                     else:
+                        reserve.assert_not_called()
                         with self.assertRaises(SystemExit) as skipped:
                             exec(code, {})
                         self.assertEqual(skipped.exception.code, 0)
                         topic.assert_not_called()
                         send.assert_not_called()
+
+
+class TestScheduleRecovery(unittest.TestCase):
+    def test_existing_cron_expressions(self):
+        path = TestShadowNotificationWorkflow.workflow.with_name("a-direct-market-data.yml")
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("cron: '15 5 * * 0'", text)
+        self.assertIn("cron: '15 6 * * 1-5'", text)
+        hourly = TestShadowNotificationWorkflow.workflow.read_text(encoding="utf-8")
+        self.assertIn("timeout-minutes: 4", hourly)
+        self.assertLess(hourly.index("--ensure-daily-cache"), hourly.index("timeout --signal=KILL 55s"))
+
+    def test_cache_fallback_is_bounded_and_timeout_allows_scan(self):
+        import subprocess
+        import sys
+        from datetime import datetime
+
+        now = datetime.fromisoformat("2026-12-10T09:05:00+01:00").timestamp()
+        old = {"generated_at": now - 24 * 3600}
+        for cache, should_refresh in ((None, True), (old, True), ({"generated_at": now - 1800}, False)):
+            with (
+                self.subTest(cache=cache),
+                patch("a_direct_universe.load_snapshot", return_value=cache),
+                patch("subprocess.run", side_effect=subprocess.TimeoutExpired("catch-up", 120)) as refresh,
+            ):
+                publisher.ensure_daily_cache(Path("/tmp/fixture-cache"), now=now)
+                if should_refresh:
+                    refresh.assert_called_once_with(
+                        [sys.executable, "a_direct_universe.py", "catch-up", "--directory", "/tmp/fixture-cache"],
+                        check=True, timeout=120
+                    )
+                else:
+                    refresh.assert_not_called()
+
+    def test_opening_reservation_survives_reload(self):
+        from a_direct_run_support import opening_claims, opening_key, reserve_opening
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "reservations.json"
+            first = opening_key("5 8-14 * * 1-5", "2026-12-09T08:45:00Z")
+            late = opening_key("5 8-14 * * 1-5", "2026-12-09T10:59:59Z")
+            self.assertEqual(first, late)
+            self.assertIsNone(opening_key("5 8-14 * * 1-5", "2026-12-09T11:00:00Z"))
+            self.assertIsNone(opening_key("35 14-21 * * 1-5", "2026-12-12T15:00:00Z"))
+            with patch("subprocess.run") as git:
+                reserve_opening(first, path)
+                self.assertEqual(git.call_args.args[0], ["git", "push", "origin", "HEAD:refs/heads/main"])
+                self.assertIn(late, opening_claims(path))
+                with self.assertRaisesRegex(RuntimeError, "already reserved"):
+                    reserve_opening(late, path)
+                self.assertEqual(git.call_count, 4)
 
 
 class TestExitProximity(unittest.TestCase):

@@ -615,31 +615,47 @@ def select_shortlist(ranked, now, check_earnings=earnings_status):
     return selected
 
 
-def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings=earnings_status, state_dir=None):
+def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings=earnings_status,
+                  state_dir=None, *, catch_up=False):
     now = time.time() if now is None else now
     progress("Daily shortlist refresh started")
     universe = load_snapshot(directory, "universe", now)
-    if universe is None:
+    prior_daily = load_snapshot(directory, "daily", now) or {}
+    prior = prior_daily.get("instruments", {})
+    if catch_up:
+        if prior_daily.get("shortlist"):
+            instruments = {key: prior[key] for key in prior_daily["shortlist"]}
+        else:
+            instruments = {row["instrument_key"]: row for row in (instrument(*item) for item in BOOTSTRAP)}
+        # Remove stale daily indicator fields before the shortlist is re-evaluated.
+        instruments = {
+            key: {field: row[field] for field in
+                  ("instrument_key", "yahoo_ticker", "exchange", "market", "currency", "company_name", "sector")}
+            for key, row in instruments.items()
+        }
+        progress(f"Catch-up refresh restricted to {len(instruments)} previous or seed candidates")
+    elif universe is None:
         raise ValueError("Run the weekly universe builder before preparing the shortlist")
-    instruments = universe["instruments"]
+    else:
+        instruments = universe["instruments"]
     retained = {}
     if state_dir is not None:
         from a_direct_hourly import legacy_instruments, retained_signals
         from research_prospective_a_direct import StateStore
 
         snapshot = StateStore(state_dir).load()
-        prior = (load_snapshot(directory, "daily", now) or {}).get("instruments", {})
+        universe_instruments = (universe or {}).get("instruments", {})
         legacy = legacy_instruments()
         for signal in retained_signals(snapshot.ledger.active_events, snapshot.portfolios):
             key = signal.get("instrument_key", signal["symbol"])
-            row = instruments.get(key) or prior.get(key) or legacy.get(key)
+            row = (instruments.get(key) or prior.get(key) or universe_instruments.get(key) or legacy.get(key))
             if row:
                 retained[row["instrument_key"]] = {
                     field: row[field] for field in
                     ("instrument_key", "yahoo_ticker", "exchange", "market", "currency", "company_name", "sector")
                 }
         instruments = {**retained, **instruments}
-    currencies = sorted({row["currency"] for row in instruments.values()} - {"EUR"})
+    currencies = sorted(({row["currency"] for row in instruments.values()} | {"USD"}) - {"EUR"})
     fx_tickers = {currency: fx_symbol(currency) for currency in currencies}
     tickers = [row["yahoo_ticker"] for row in instruments.values()]
     histories = download(tickers + [*BENCHMARKS.values(), "QQQ", "^VIX", *fx_tickers.values()])
@@ -672,7 +688,8 @@ def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings
                                      earnings_status=check_earnings(row, now))
     # Keep metadata for every universe name, including retained positions outside the shortlist.
     snapshot = dict(schema_version=VERSION, kind="daily", generated_at=now, regime=regime_for(histories),
-                    shortlist=list(selected), instruments={**instruments, **retained, **selected}, fx=fx)
+                    shortlist=list(selected), instruments={**instruments, **retained, **selected}, fx=fx,
+                    refresh_mode="catch_up" if catch_up else "daily")
     save_snapshot(directory, snapshot)
     progress(f"Saved daily snapshot: regime {snapshot['regime']}, {len(selected)} shortlisted listings")
     return snapshot
@@ -682,12 +699,14 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("snapshot", choices=("weekly", "daily"))
+    parser.add_argument("snapshot", choices=("weekly", "daily", "catch-up"))
+    parser.add_argument("--directory", type=Path, default=DATA)
     args = parser.parse_args()
     if args.snapshot == "weekly":
-        result = refresh_universe()
+        result = refresh_universe(args.directory)
     else:
-        if load_snapshot(DATA, "universe") is None:
-            refresh_universe()
-        result = refresh_daily(state_dir=Path("state/a-direct-live"))
+        if args.snapshot == "daily" and load_snapshot(args.directory, "universe") is None:
+            refresh_universe(args.directory)
+        result = refresh_daily(args.directory, state_dir=Path("state/a-direct-live"),
+                               catch_up=args.snapshot == "catch-up")
     print(f"{result['kind']}: {len(result['instruments'])} instruments")

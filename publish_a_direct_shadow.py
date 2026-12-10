@@ -215,15 +215,41 @@ def reset_live(expected_revision, *, state_dir=STATE_DIR, report_path=REPORT_PAT
     return snapshot.revision
 
 
+def ensure_daily_cache(cache_dir, *, now=None):
+    """Try a bounded refresh before scanning, preserving the previous valid cache on failure."""
+    import subprocess
+    import sys
+
+    from a_direct_run_support import is_current_daily
+    from a_direct_universe import load_snapshot
+
+    if now is None:
+        now = datetime.now(timezone.utc).timestamp()
+    if is_current_daily(load_snapshot(cache_dir, "daily", now), now):
+        print("Dagcache is actueel", flush=True)
+        return
+    print("Dagcache ontbreekt of is van een eerdere handelsdag. Inhaalrefresh (max. 120 s).", flush=True)
+    try:
+        subprocess.run([sys.executable, "a_direct_universe.py", "catch-up", "--directory", str(cache_dir)],
+                       check=True, timeout=120)
+    except (subprocess.SubprocessError, OSError) as exc:
+        print(f"::warning::Inhaalrefresh niet voltooid ({exc}). De scanner gebruikt de laatste geldige cache.",
+              flush=True)
+
+
 if __name__ == "__main__":
     import argparse
     from a_direct_universe import DATA
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reset-from-revision", type=int, metavar="REVISION",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--ensure-daily-cache", action="store_true")
+    modes.add_argument("--reset-from-revision", type=int, metavar="REVISION",
                         help="Start fresh books only if the committed live revision matches")
     args = parser.parse_args()
-    if args.reset_from_revision is None:
+    if args.ensure_daily_cache:
+        ensure_daily_cache(DATA)
+    elif args.reset_from_revision is None:
         print(f"Published A-direct shadow revision {publish(cache_dir=DATA)}")
     else:
         print(f"Reset A-direct live state to revision {reset_live(args.reset_from_revision)}")
