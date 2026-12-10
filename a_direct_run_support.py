@@ -18,14 +18,24 @@ OPENING_STATE = Path("state/a-direct-live/opening-notifications.json")
 def opening_key(schedule, created_at):
     import exchange_calendars as xc
 
-    window = OPENING_WINDOWS.get(schedule)
-    if window is None:
+    try:
+        stamp = datetime.fromisoformat(created_at.strip())
+        if stamp.tzinfo is None:
+            return None
+        stamp = stamp.astimezone(timezone.utc)
+    except (AttributeError, TypeError, ValueError):
         return None
-    region, exchange, first_hour, end_hour = window
-    stamp = datetime.fromisoformat(created_at).astimezone(timezone.utc)
+
+    # GitHub can attach the other cron expression to a scheduled run.
+    # The UTC windows are disjoint, so the timestamp resolves the ambiguity.
+    hint = OPENING_WINDOWS.get(" ".join((schedule or "").split()))
+    windows = ([hint] if hint else []) + [
+        window for window in OPENING_WINDOWS.values() if window != hint
+    ]
     day = stamp.date().isoformat()
-    if first_hour <= stamp.hour < end_hour and xc.get_calendar(exchange).is_session(day):
-        return f"{day}:{region}"
+    for region, exchange, first_hour, end_hour in windows:
+        if first_hour <= stamp.hour < end_hour and xc.get_calendar(exchange).is_session(day):
+            return f"{day}:{region}"
     return None
 
 
@@ -38,9 +48,10 @@ def opening_claims(path=OPENING_STATE):
 
 def reserve_opening(key, path=OPENING_STATE):
     """Push the reservation before sending, under the workflow's shared concurrency group."""
+    subprocess.run(["git", "pull", "--rebase", "origin", "main"], check=True, timeout=15)
     reserved = opening_claims(path)
     if key in reserved:
-        raise RuntimeError(f"Opening already reserved: {key}")
+        return False
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write(path, encode({"reserved": sorted(reserved | {key})}) + b"\n")
     for args in (
@@ -52,6 +63,7 @@ def reserve_opening(key, path=OPENING_STATE):
         ["push", "origin", "HEAD:refs/heads/main"],
     ):
         subprocess.run(["git", *args], check=True, timeout=15)
+    return True
 
 
 def is_current_daily(snapshot, now):
