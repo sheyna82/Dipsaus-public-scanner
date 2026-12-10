@@ -187,18 +187,19 @@ jobs:
                   if not actions:
                       print("ntfy skipped: opening already reserved on main, no actionable events", flush=True)
                       raise SystemExit(0)
-          messages = [f"Sessiestart {opening.rsplit(':', 1)[1]}\n{header}" if opening else header]
+          first_message = f"Sessiestart {opening.rsplit(':', 1)[1]}\n{header}" if opening else header
+          messages = [(first_message, 3)]
           for action in actions:
-              combined = f"{messages[-1]}\n\n{action}"
+              combined = f"{messages[-1][0]}\n\n{action}"
               if len(combined.encode("utf-8")) <= 4000:
-                  messages[-1] = combined
+                  messages[-1] = (combined, 4)
               else:
-                  messages.append(f"{header}\n\n{action}")
+                  messages.append((f"{header}\n\n{action}", 4))
           print(f"ntfy calling send_ntfy: {len(messages)} message(s)", flush=True)
           accepted = 0
           try:
-              for message in messages:
-                  send_ntfy(topic, "A-direct shadow", message)
+              for message, priority in messages:
+                  send_ntfy(topic, "A-direct shadow", message, priority=priority)
                   accepted += 1
           except HTTPError as exc:
               raise SystemExit(f"NOTIFICATION_HTTP_REJECTED_{exc.code}") from None

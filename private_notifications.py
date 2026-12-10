@@ -50,11 +50,11 @@ def ntfy_topic():
     return topic
 
 
-def send_ntfy(topic, symbol, body):
+def send_ntfy(topic, symbol, body, *, priority=5):
     """Send one message using the shared DIPSAUS ntfy transport."""
     req = urllib.request.Request(
         'https://ntfy.sh/' + topic, data=body.encode(), method='POST',
-        headers={'Title': 'DIPSAUS - ' + symbol, 'Priority': '5'})
+        headers={'Title': 'DIPSAUS - ' + symbol, 'Priority': str(priority)})
     with urllib.request.urlopen(req, timeout=15) as response:
         if not 200 <= response.status < 300:
             raise RuntimeError('NOTIFICATION_DELIVERY_UNCERTAIN')
