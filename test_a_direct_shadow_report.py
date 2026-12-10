@@ -54,6 +54,39 @@ class TestShadowReport(unittest.TestCase):
         for book in BOOKS:
             self.assertIn(f"## {book}", text)
 
+    def test_shortlist_appends_below_unchanged_report_and_action(self):
+        before = self.store.load()
+        now = before.checkpoint["as_of"] + 1800
+        count = len(before.ledger.events)
+        before.ledger.append(
+            "EXIT", "RAW-1:exit:NVDA:1796673600", now,
+            book="RAW-1", signal_key="NVDA:1796673600", exit_ts=now,
+            outcome="WIN", net=12.34, exit_price=141.18, currency="USD", net_pct=.3545,
+        )
+        after = self.store.commit(before.revision, before.ledger.events, now)
+        diagnostics = dict(regime="CAUTION", freshness="fresh", cache_age_hours=2.0,
+                           sectors={"EU": {"Industrials": 2}, "US": {"Energy": 1}},
+                           requested=3, unavailable=0)
+        run_result = dict(duration_seconds=.42, diagnostics=diagnostics)
+        original = publisher.render_report(after, count, run_result)
+        diagnostics["shortlist"] = [
+            dict(market="EU", sector="Industrials", yahoo_ticker="SU.PA",
+                 company_name="Schneider Electric", relative_strength=.07),
+            dict(market="US", sector="Energy", yahoo_ticker="XOM",
+                 company_name="Exxon Mobil", relative_strength=-.01),
+            dict(market="EU", sector="Industrials", yahoo_ticker="SIE.DE"),
+        ]
+        report = publisher.render_report(after, count, run_result)
+        base, section = report.split("\n## Actieve shortlist\n", 1)
+        self.assertEqual(base, original)
+        self.assertIn("- UITSTAP:", base)
+        self.assertIn("### EU", section)
+        self.assertIn("**Industrials** · `SU.PA` Schneider Electric (+7.0% RS) · `SIE.DE`", section)
+        self.assertIn("### US", section)
+        self.assertIn("**Energy** · `XOM` Exxon Mobil (-1.0% RS)", section)
+        diagnostics["shortlist"] = None
+        self.assertIn("Geen geldige dagcache beschikbaar.", publisher.render_report(after, count, run_result))
+
     def test_reset_preserves_audit_and_next_run_ignores_legacy_signals(self):
         from a_direct_hourly import retained_signals
         from research_prospective_a_direct import INITIAL_CASH, StateConflict
