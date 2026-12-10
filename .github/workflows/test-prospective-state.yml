@@ -139,28 +139,54 @@ jobs:
           action_prefixes = ("- INSTAP:", "- STOP NAAR BREAK-EVEN:", "- LET OP (NADERT EXIT):", "- UITSTAP:")
           actions = [line[2:] for line in lines if line.startswith(action_prefixes)]
           event = os.environ["GITHUB_EVENT_NAME"]
-          opening = None
+          schedule = os.environ.get("A_DIRECT_SCHEDULE", "")
+          print(f"ntfy inputs: event={event!r}, schedule={schedule!r}, actions={len(actions)}", flush=True)
+          created_at = None
           if event == "schedule":
-              # GitHub's creation time remains stable across job queueing and retries.
-              created_at = subprocess.check_output(
-                  ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
-                   "--jq", ".created_at"],
-                  text=True,
-                  timeout=10,
-              ).strip()
-              opening = opening_key(os.environ["A_DIRECT_SCHEDULE"], created_at)
-              if opening and opening in opening_claims():
-                  opening = None
+              try:
+                  created_at = subprocess.check_output(
+                      ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
+                       "--jq", ".created_at"],
+                      text=True,
+                      timeout=10,
+                  ).strip()
+              except (OSError, subprocess.SubprocessError) as exc:
+                  print(f"::warning::ntfy created_at lookup failed ({type(exc).__name__})", flush=True)
+          opening = opening_key(schedule, created_at) if created_at else None
+          claims = opening_claims() if event == "schedule" else set()
+          already_claimed = opening is not None and opening in claims
+          print(f"ntfy decision: created_at={created_at!r}, opening_key={opening!r}, "
+                f"opening_claims_count={len(claims)}, already_claimed={already_claimed}", flush=True)
+          skip_reason = (
+              "opening already reserved" if already_claimed else
+              "run creation timestamp unavailable" if event == "schedule" and not created_at else
+              "no eligible opening window"
+          )
+          if already_claimed:
+              opening = None
           if event != "workflow_dispatch" and not actions and not opening:
+              print(f"ntfy skipped: {skip_reason}, no actionable events", flush=True)
               raise SystemExit(0)
 
           sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
           url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/blob/{sha}/{report}"
-          topic = ntfy_topic()
+          try:
+              topic = ntfy_topic()
+          except RuntimeError as exc:
+              raise SystemExit(f"ntfy not called: {exc}") from None
           header = f"{revision}\n{summary}\nGesimuleerde koersen en posities. Controleer je brokergegevens.\n{url}"
           # A reservation is durable before the HTTP request. An ambiguous delivery cannot cause duplicates.
           if opening:
-              reserve_opening(opening)
+              try:
+                  claimed = reserve_opening(opening)
+              except (OSError, subprocess.SubprocessError) as exc:
+                  raise SystemExit(f"ntfy not called: reservation publication failed ({type(exc).__name__})") from None
+              print(f"ntfy reservation: {opening} persisted={claimed}", flush=True)
+              if not claimed:
+                  opening = None
+                  if not actions:
+                      print("ntfy skipped: opening already reserved on main, no actionable events", flush=True)
+                      raise SystemExit(0)
           messages = [f"Sessiestart {opening.rsplit(':', 1)[1]}\n{header}" if opening else header]
           for action in actions:
               combined = f"{messages[-1]}\n\n{action}"
@@ -168,11 +194,16 @@ jobs:
                   messages[-1] = combined
               else:
                   messages.append(f"{header}\n\n{action}")
+          print(f"ntfy calling send_ntfy: {len(messages)} message(s)", flush=True)
+          accepted = 0
           try:
               for message in messages:
                   send_ntfy(topic, "A-direct shadow", message)
+                  accepted += 1
           except HTTPError as exc:
               raise SystemExit(f"NOTIFICATION_HTTP_REJECTED_{exc.code}") from None
           except Exception:
               raise SystemExit("NOTIFICATION_DELIVERY_UNCERTAIN") from None
+          finally:
+              print(f"ntfy accepted {accepted}/{len(messages)} message(s)", flush=True)
           PY

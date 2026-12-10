@@ -1,6 +1,8 @@
 """Integration checks for publishing a persistent shadow snapshot and report."""
 
 import shutil
+from contextlib import redirect_stdout
+from io import StringIO
 from textwrap import dedent
 import unittest
 from pathlib import Path
@@ -123,7 +125,12 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
             ("Europe already reserved", "schedule", europe, 10, (0, 0, 0, 0), False),
             ("US opens", "schedule", us, 14, (0, 0, 0, 0), True),
             ("US late opening", "schedule", us, 16, (0, 0, 0, 0), True),
-            ("same hour on Europe cron", "schedule", europe, 14, (0, 0, 0, 0), False),
+            ("US opening with EU cron", "schedule", europe, 14, (0, 0, 0, 0), True),
+            ("run 38 opening normal", "schedule", europe, 8, (0, 0, 0, 0), True),
+            ("run 38 opening mismatched", "schedule", us, 8, (0, 0, 0, 0), True),
+            ("run 38 opening empty", "schedule", "", 8, (0, 0, 0, 0), True),
+            ("run 38 opening missing", "schedule", None, 8, (0, 0, 0, 0), True),
+            ("run 38 opening concurrently claimed", "schedule", None, 8, (0, 0, 0, 0), False),
             ("no events", "schedule", us, 17, (0, 0, 0, 0), False),
             ("duplicate rejection", "schedule", us, 17, (0, 0, 3, 0), False),
             ("new signal and exit", "schedule", europe, 11, (1, 0, 0, 1), False),
@@ -149,26 +156,32 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                 env = dict(GITHUB_EVENT_NAME=event, A_DIRECT_SCHEDULE=schedule, GITHUB_RUN_ID="123",
                            GITHUB_SERVER_URL="https://github.com", GITHUB_REPOSITORY="owner/repo")
 
+                if schedule is None:
+                    env.pop("A_DIRECT_SCHEDULE")
+                is_run_38 = name.startswith("run 38")
                 opening = None
                 if "open" in name:
-                    opening = "EU" if schedule == europe else "US"
+                    opening = "EU" if hour < 11 else "US"
                     header = f"Sessiestart {opening}\n{header}"
+                day = "2026-12-10" if is_run_38 else "2026-12-09"
+                timestamp = f"{day}T08:34:00Z" if is_run_38 else f"{day}T{hour:02d}:48:00Z"
                 reserved = {"2026-12-09:EU"} if name == "Europe already reserved" else set()
 
                 def command(args, *, text, timeout=None):
                     if args[0] == "gh":
                         self.assertEqual(args, ["gh", "api", "repos/owner/repo/actions/runs/123",
                                                 "--jq", ".created_at"])
-                        return f"2026-12-09T{hour:02d}:48:00Z\n"
+                        return timestamp + "\n"
                     self.assertEqual(args, ["git", "rev-parse", "HEAD"])
                     return "test-commit\n"
 
                 with (
-                    patch.dict("os.environ", env),
+                    patch.dict("os.environ", env, clear=True),
+                    redirect_stdout(StringIO()) as output,
                     patch("pathlib.Path.read_text", return_value=report),
                     patch("subprocess.check_output", side_effect=command),
                     patch("a_direct_run_support.opening_claims", return_value=reserved),
-                    patch("a_direct_run_support.reserve_opening") as reserve,
+                    patch("a_direct_run_support.reserve_opening", return_value="concurrently" not in name) as reserve,
                     patch("private_notifications.ntfy_topic", return_value="test-topic") as topic,
                     patch("private_notifications.send_ntfy") as send,
                 ):
@@ -180,16 +193,28 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                             + (f"\n\n{action}" if action else ""),
                         )
                         if opening:
-                            reserve.assert_called_once_with(f"2026-12-09:{opening}")
+                            reserve.assert_called_once_with(f"{day}:{opening}")
                         else:
                             reserve.assert_not_called()
                     else:
-                        reserve.assert_not_called()
                         with self.assertRaises(SystemExit) as skipped:
                             exec(code, {})
                         self.assertEqual(skipped.exception.code, 0)
-                        topic.assert_not_called()
+                        if "concurrently" in name:
+                            reserve.assert_called_once_with(f"{day}:EU")
+                        else:
+                            reserve.assert_not_called()
+                            topic.assert_not_called()
                         send.assert_not_called()
+                    logs = output.getvalue()
+                    self.assertIn(f"event={event!r}", logs)
+                    self.assertIn(f"schedule={(schedule or '')!r}", logs)
+                    self.assertIn(f"actions={int(bool(action))}", logs)
+                    self.assertIn("opening_claims_count=", logs)
+                    self.assertNotIn("test-topic", logs)
+                    if is_run_38:
+                        self.assertIn(f"opening_key='{day}:EU'", logs)
+                    self.assertIn("ntfy accepted 1/1" if should_send else "ntfy skipped:", logs)
 
 
 class TestScheduleRecovery(unittest.TestCase):
@@ -235,12 +260,22 @@ class TestScheduleRecovery(unittest.TestCase):
             self.assertIsNone(opening_key("5 8-14 * * 1-5", "2026-12-09T11:00:00Z"))
             self.assertIsNone(opening_key("35 14-21 * * 1-5", "2026-12-12T15:00:00Z"))
             with patch("subprocess.run") as git:
-                reserve_opening(first, path)
+                self.assertTrue(reserve_opening(first, path))
+                self.assertEqual(git.call_args_list[0].args[0], ["git", "pull", "--rebase", "origin", "main"])
                 self.assertEqual(git.call_args.args[0], ["git", "push", "origin", "HEAD:refs/heads/main"])
                 self.assertIn(late, opening_claims(path))
-                with self.assertRaisesRegex(RuntimeError, "already reserved"):
-                    reserve_opening(late, path)
-                self.assertEqual(git.call_count, 4)
+                self.assertFalse(reserve_opening(late, path))
+                self.assertEqual(git.call_count, 6)
+
+    def test_run_38_timestamp_and_untrusted_cron_variants(self):
+        from a_direct_run_support import opening_key
+
+        for timestamp in ("2026-12-10T08:34:00Z", "2026-12-10T08:34:00+00:00", "2026-12-10T08:33:48Z"):
+            for cron in ("5 8-14 * * 1-5", "35 14-21 * * 1-5", "   5   8-14 * * 1-5", "", None, "unexpected"):
+                with self.subTest(timestamp=timestamp, cron=cron):
+                    self.assertEqual(opening_key(cron, timestamp), "2026-12-10:EU")
+        self.assertIsNone(opening_key(None, "2026-12-10T08:34:00"))
+        self.assertIsNone(opening_key(None, "invalid"))
 
 
 class TestExitProximity(unittest.TestCase):
