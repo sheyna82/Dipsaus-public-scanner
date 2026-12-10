@@ -112,7 +112,7 @@ jobs:
           diagnostics=$(sed -n '/^Scanner: /p; /^Shortlist per regio en sector: /p' "$report")
           sha=$(git rev-parse HEAD)
           {
-            printf '%s\n\n' '@sheyna82' "$revision" "$summary" "$diagnostics"
+            printf '%s\n\n' "$revision" "$summary" "$diagnostics"
             printf '[Volledig rapport bij deze run](%s/%s/blob/%s/%s)\n' \
               "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$sha" "$report"
           } | gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file -
