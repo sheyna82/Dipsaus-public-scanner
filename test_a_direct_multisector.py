@@ -108,6 +108,30 @@ class UniverseTests(unittest.TestCase):
             self.assertEqual(result["fx"]["USD"][0]["close"], 1.1)
             self.assertEqual(universe.load_snapshot(directory, "daily", NOW), result)
 
+    def test_catch_up_uses_previous_shortlist_without_downloading_full_universe(self):
+        rows = [candidate("ABC", "XNAS"), candidate("OTHER", "XAMS")]
+        rows[0]["indices"] = ["SP500", "NASDAQ100"]
+        rows[1]["indices"] = ["STOXX600", "AEX", "DAX"]
+        instruments = {row["instrument_key"]: row for row in rows}
+        histories = {ticker: history() for ticker in ("SPY", "QQQ", universe.BENCHMARKS["EU"], "ABC")}
+        histories["^VIX"] = [dict(date="2026-11-27", close=18)]
+        histories["EURUSD=X"] = [dict(date="2026-11-27", close=1.1)]
+        with TemporaryDirectory() as directory:
+            directory = Path(directory)
+            universe.save_snapshot(directory, snapshot("universe", instruments))
+            universe.save_snapshot(directory, snapshot("daily", instruments, shortlist=["XNAS:ABC"],
+                                                       regime="CAUTION", fx={"USD": FX}))
+
+            def download(tickers):
+                self.assertEqual(set(tickers), set(histories))
+                return histories
+
+            result = universe.refresh_daily(directory, NOW, download=download, catch_up=True,
+                                            check_earnings=lambda row, _: "unknown")
+            self.assertEqual(result["refresh_mode"], "catch_up")
+            self.assertEqual(result["shortlist"], ["XNAS:ABC"])
+            self.assertEqual(universe.load_snapshot(directory, "daily", NOW), result)
+
     def test_invalid_daily_uses_previous_and_flags_stale(self):
         row = candidate("ABC", "XNAS")
         with TemporaryDirectory() as directory:
