@@ -138,10 +138,12 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
         )
         actions = {
             "new entry": "INSTAP: NVDA (RAW-1)",
+            "move stop": "STOP NAAR BREAK-EVEN: NVDA (RAW-1)",
             "near exit": "LET OP (NADERT EXIT): NVDA (RAW-1)",
             "exit": "UITSTAP: NVDA (RAW-1)",
         }
         cases += (
+            ("move stop", "schedule", europe, 11, (0, 0, 0, 0), True),
             ("near exit", "schedule", europe, 11, (0, 0, 0, 0), True),
             ("exit", "schedule", us, 17, (0, 0, 0, 1), True),
         )
@@ -183,12 +185,16 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                     patch("a_direct_run_support.opening_claims", return_value=reserved),
                     patch("a_direct_run_support.reserve_opening", return_value="concurrently" not in name) as reserve,
                     patch("private_notifications.ntfy_topic", return_value="test-topic") as topic,
-                    patch("private_notifications.send_ntfy") as send,
+                    patch("private_notifications.urllib.request.urlopen") as post,
                 ):
                     if should_send:
+                        post.return_value.__enter__.return_value.status = 200
                         exec(code, {})
-                        send.assert_called_once_with(
-                            "test-topic", "A-direct shadow",
+                        post.assert_called_once()
+                        request = post.call_args.args[0]
+                        self.assertEqual(request.get_header("Priority"), "4" if action else "3")
+                        self.assertEqual(
+                            request.data.decode("utf-8"),
                             f"{header}\nhttps://github.com/owner/repo/blob/test-commit/reports/a-direct-latest.md"
                             + (f"\n\n{action}" if action else ""),
                         )
@@ -205,7 +211,7 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                         else:
                             reserve.assert_not_called()
                             topic.assert_not_called()
-                        send.assert_not_called()
+                        post.assert_not_called()
                     logs = output.getvalue()
                     self.assertIn(f"event={event!r}", logs)
                     self.assertIn(f"schedule={(schedule or '')!r}", logs)
