@@ -137,8 +137,8 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
 
     def test_schedule_and_issue_update(self):
         text = self.workflow.read_text(encoding="utf-8")
-        self.assertIn("    - cron: '5 8-14 * * 1-5'\n", text)
-        self.assertIn("    - cron: '35 14-21 * * 1-5'\n", text)
+        self.assertIn("    - cron: '7 8-14 * * 1-5'\n", text)
+        self.assertIn("    - cron: '37 14-21 * * 1-5'\n", text)
         issue = text.split("- name: Publish report to GitHub Issues", 1)[1]
         issue = issue.split("- name: Send A-direct mobile notification via ntfy", 1)[0]
         self.assertIn("issue=80", issue)
@@ -152,7 +152,7 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
         step = text.split("- name: Send A-direct mobile notification via ntfy", 1)[1]
         source = step.split("          python - <<'PY'\n", 1)[1].split("          PY\n", 1)[0]
         code = compile(dedent(source), str(self.workflow), "exec")
-        europe, us = "5 8-14 * * 1-5", "35 14-21 * * 1-5"
+        europe, us = "7 8-14 * * 1-5", "37 14-21 * * 1-5"
         cases = (
             ("manual", "workflow_dispatch", "", 16, (0, 0, 0, 0), True),
             ("Europe opens", "schedule", europe, 8, (0, 0, 0, 0), True),
@@ -262,8 +262,9 @@ class TestScheduleRecovery(unittest.TestCase):
     def test_existing_cron_expressions(self):
         path = TestShadowNotificationWorkflow.workflow.with_name("a-direct-market-data.yml")
         text = path.read_text(encoding="utf-8")
-        self.assertIn("cron: '15 5 * * 0'", text)
-        self.assertIn("cron: '15 6 * * 1-5'", text)
+        self.assertIn("cron: '13 5 * * 0'", text)
+        self.assertIn("cron: '13 6 * * 1-5'", text)
+        self.assertIn("github.event.schedule == '13 5 * * 0' && 'weekly' || 'daily'", text)
         hourly = TestShadowNotificationWorkflow.workflow.read_text(encoding="utf-8")
         self.assertIn("timeout-minutes: 4", hourly)
         self.assertLess(hourly.index("--ensure-daily-cache"), hourly.index("timeout --signal=KILL 55s"))
@@ -273,7 +274,7 @@ class TestScheduleRecovery(unittest.TestCase):
         import sys
         from datetime import datetime
 
-        now = datetime.fromisoformat("2026-12-10T09:05:00+01:00").timestamp()
+        now = datetime.fromisoformat("2026-12-10T09:07:00+01:00").timestamp()
         old = {"generated_at": now - 24 * 3600}
         for cache, should_refresh in ((None, True), (old, True), ({"generated_at": now - 1800}, False)):
             with (
@@ -295,11 +296,11 @@ class TestScheduleRecovery(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             path = Path(directory) / "reservations.json"
-            first = opening_key("5 8-14 * * 1-5", "2026-12-09T08:45:00Z")
-            late = opening_key("5 8-14 * * 1-5", "2026-12-09T10:59:59Z")
+            first = opening_key("7 8-14 * * 1-5", "2026-12-09T08:45:00Z")
+            late = opening_key("7 8-14 * * 1-5", "2026-12-09T10:59:59Z")
             self.assertEqual(first, late)
-            self.assertIsNone(opening_key("5 8-14 * * 1-5", "2026-12-09T11:00:00Z"))
-            self.assertIsNone(opening_key("35 14-21 * * 1-5", "2026-12-12T15:00:00Z"))
+            self.assertIsNone(opening_key("7 8-14 * * 1-5", "2026-12-09T11:00:00Z"))
+            self.assertIsNone(opening_key("37 14-21 * * 1-5", "2026-12-12T15:00:00Z"))
             with patch("subprocess.run") as git:
                 self.assertTrue(reserve_opening(first, path))
                 self.assertEqual(git.call_args_list[0].args[0], ["git", "pull", "--rebase", "origin", "main"])
@@ -312,7 +313,7 @@ class TestScheduleRecovery(unittest.TestCase):
         from a_direct_run_support import opening_key
 
         for timestamp in ("2026-12-10T08:34:00Z", "2026-12-10T08:34:00+00:00", "2026-12-10T08:33:48Z"):
-            for cron in ("5 8-14 * * 1-5", "35 14-21 * * 1-5", "   5   8-14 * * 1-5", "", None, "unexpected"):
+            for cron in ("7 8-14 * * 1-5", "37 14-21 * * 1-5", "   7   8-14 * * 1-5", "", None, "unexpected"):
                 with self.subTest(timestamp=timestamp, cron=cron):
                     self.assertEqual(opening_key(cron, timestamp), "2026-12-10:EU")
         self.assertIsNone(opening_key(None, "2026-12-10T08:34:00"))

@@ -2,8 +2,8 @@ name: A-direct universe and daily market data
 
 on:
   schedule:
-    - cron: '15 5 * * 0'
-    - cron: '15 6 * * 1-5'
+    - cron: '13 5 * * 0'
+    - cron: '13 6 * * 1-5'
   workflow_dispatch:
     inputs:
       snapshot:
@@ -31,7 +31,7 @@ jobs:
       contents: write
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      SNAPSHOT: ${{ inputs.snapshot || (github.event.schedule == '15 5 * * 0' && 'weekly' || 'daily') }}
+      SNAPSHOT: ${{ inputs.snapshot || (github.event.schedule == '13 5 * * 0' && 'weekly' || 'daily') }}
     steps:
       - uses: actions/checkout@v4
         with:
