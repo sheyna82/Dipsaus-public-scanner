@@ -9,8 +9,8 @@ from zoneinfo import ZoneInfo
 from research_prospective_a_direct import atomic_write, encode
 
 OPENING_WINDOWS = {
-    "5 8-14 * * 1-5": ("EU", "XAMS", 8, 11),
-    "35 14-21 * * 1-5": ("US", "XNYS", 14, 17),
+    "7 8-14 * * 1-5": ("EU", "XAMS", 8, 11),
+    "37 14-21 * * 1-5": ("US", "XNYS", 14, 17),
 }
 OPENING_STATE = Path("state/a-direct-live/opening-notifications.json")
 
