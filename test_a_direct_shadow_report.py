@@ -1,6 +1,7 @@
 """Integration checks for publishing a persistent shadow snapshot and report."""
 
 import shutil
+from datetime import datetime, timezone
 from contextlib import redirect_stdout
 from io import StringIO
 from textwrap import dedent
@@ -139,6 +140,10 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
         text = self.workflow.read_text(encoding="utf-8")
         self.assertIn("    - cron: '7 8-14 * * 1-5'\n", text)
         self.assertIn("    - cron: '37 14-21 * * 1-5'\n", text)
+        dispatch = text.split("  workflow_dispatch:", 1)[1].split("\npermissions:", 1)[0]
+        self.assertIn("run_shadow:", dispatch)
+        self.assertIn("type: boolean", dispatch)
+        self.assertIn("default: true", dispatch)
         issue = text.split("- name: Publish report to GitHub Issues", 1)[1]
         issue = issue.split("- name: Send A-direct mobile notification via ntfy", 1)[0]
         self.assertIn("issue=80", issue)
@@ -147,14 +152,18 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
         self.assertNotIn("@sheyna82", issue)
         self.assertNotIn("\n        if:", issue)
 
-    def test_ntfy_sends_only_for_manual_opening_or_entry(self):
+    def test_ntfy_sends_only_for_opening_or_actions(self):
         text = self.workflow.read_text(encoding="utf-8")
         step = text.split("- name: Send A-direct mobile notification via ntfy", 1)[1]
         source = step.split("          python - <<'PY'\n", 1)[1].split("          PY\n", 1)[0]
         code = compile(dedent(source), str(self.workflow), "exec")
         europe, us = "7 8-14 * * 1-5", "37 14-21 * * 1-5"
         cases = (
-            ("manual", "workflow_dispatch", "", 16, (0, 0, 0, 0), True),
+            ("dispatch outside windows", "workflow_dispatch", None, 17, (0, 0, 0, 0), False),
+            ("dispatch EU opening", "workflow_dispatch", None, 8, (0, 0, 0, 0), True),
+            ("dispatch US opening", "workflow_dispatch", None, 14, (0, 0, 0, 0), True),
+            ("dispatch already reserved", "workflow_dispatch", None, 9, (0, 0, 0, 0), False),
+            ("dispatch new entry", "workflow_dispatch", None, 17, (0, 1, 0, 0), True),
             ("Europe opens", "schedule", europe, 8, (0, 0, 0, 0), True),
             ("Europe late opening", "schedule", europe, 10, (0, 0, 0, 0), True),
             ("Europe already reserved", "schedule", europe, 10, (0, 0, 0, 0), False),
@@ -173,6 +182,7 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
         )
         actions = {
             "new entry": "INSTAP: NVDA (RAW-1)",
+            "dispatch new entry": "INSTAP: NVDA (RAW-1)",
             "move stop": "STOP NAAR BREAK-EVEN: NVDA (RAW-1)",
             "near exit": "LET OP (NADERT EXIT): NVDA (RAW-1)",
             "exit": "UITSTAP: NVDA (RAW-1)",
@@ -202,10 +212,12 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                     header = f"Sessiestart {opening}\n{header}"
                 day = "2026-12-10" if is_run_38 else "2026-12-09"
                 timestamp = f"{day}T08:34:00Z" if is_run_38 else f"{day}T{hour:02d}:48:00Z"
-                reserved = {"2026-12-09:EU"} if name == "Europe already reserved" else set()
+                reserved = {"2026-12-09:EU"} if "already reserved" in name else set()
+                now = datetime.fromisoformat(timestamp)
 
                 def command(args, *, text, timeout=None):
                     if args[0] == "gh":
+                        self.assertEqual(event, "schedule")
                         self.assertEqual(args, ["gh", "api", "repos/owner/repo/actions/runs/123",
                                                 "--jq", ".created_at"])
                         return timestamp + "\n"
@@ -221,7 +233,9 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                     patch("a_direct_run_support.reserve_opening", return_value="concurrently" not in name) as reserve,
                     patch("private_notifications.ntfy_topic", return_value="test-topic") as topic,
                     patch("private_notifications.urllib.request.urlopen") as post,
+                    patch("datetime.datetime", wraps=datetime) as clock,
                 ):
+                    clock.now.return_value = now
                     if should_send:
                         post.return_value.__enter__.return_value.status = 200
                         exec(code, {})
@@ -247,6 +261,8 @@ class TestShadowNotificationWorkflow(unittest.TestCase):
                             reserve.assert_not_called()
                             topic.assert_not_called()
                         post.assert_not_called()
+                    if event == "workflow_dispatch":
+                        clock.now.assert_called_once_with(timezone.utc)
                     logs = output.getvalue()
                     self.assertIn(f"event={event!r}", logs)
                     self.assertIn(f"schedule={(schedule or '')!r}", logs)
