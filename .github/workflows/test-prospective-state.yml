@@ -33,7 +33,7 @@ on:
       run_shadow:
         description: Run the simulated shadow engine with public Yahoo Finance feeds
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -124,6 +124,7 @@ jobs:
           A_DIRECT_SCHEDULE: ${{ github.event.schedule }}
         run: |
           python - <<'PY'
+          from datetime import datetime, timezone
           from pathlib import Path
           import os
           import subprocess
@@ -152,10 +153,11 @@ jobs:
                   ).strip()
               except (OSError, subprocess.SubprocessError) as exc:
                   print(f"::warning::ntfy created_at lookup failed ({type(exc).__name__})", flush=True)
-          opening = opening_key(schedule, created_at) if created_at else None
-          claims = opening_claims() if event == "schedule" else set()
+          opening_time = datetime.now(timezone.utc).isoformat() if event == "workflow_dispatch" else created_at
+          opening = opening_key(schedule, opening_time) if opening_time else None
+          claims = opening_claims() if opening else set()
           already_claimed = opening is not None and opening in claims
-          print(f"ntfy decision: created_at={created_at!r}, opening_key={opening!r}, "
+          print(f"ntfy decision: created_at={created_at!r}, opening_time={opening_time!r}, opening_key={opening!r}, "
                 f"opening_claims_count={len(claims)}, already_claimed={already_claimed}", flush=True)
           skip_reason = (
               "opening already reserved" if already_claimed else
@@ -164,7 +166,7 @@ jobs:
           )
           if already_claimed:
               opening = None
-          if event != "workflow_dispatch" and not actions and not opening:
+          if not actions and not opening:
               print(f"ntfy skipped: {skip_reason}, no actionable events", flush=True)
               raise SystemExit(0)
 

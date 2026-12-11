@@ -6,6 +6,8 @@ De indexlijsten voor S&P 500, Nasdaq-100, AEX en DAX komen uit openbare constitu
 
 De shadowworkflow plant op werkdagen EU-runs om 08.07–14.07 UTC (09.07–15.07 CET) en VS-runs om 14.37–21.37 UTC (15.37–22.37 CET). Voor vertraagde startmeldingen gelden de ruimere vensters 08.00–10.59 UTC (EU) en 14.00–16.59 UTC (VS).
 
+Een externe scheduler kan `test-prospective-state.yml` starten via `workflow_dispatch` met alleen `{"ref":"main"}`. Een dispatch gebruikt de actuele UTC-tijd voor dezelfde startvensters en reserveringen als de ingeplande runs. Buiten een nog niet gemeld startvenster verstuurt ntfy alleen meldingen voor nieuwe acties.
+
 ## Selectie en uitvoering
 
 - Minimaal 210 dagbars, mediane EUR-dagomzet van € 5 miljoen over 20 sessies en ATR(14) tussen 0,8% en 6% van de slotkoers. De selectie vraagt een slot boven SMA200 en een stijgende SMA50. Relatieve sterkte over 20 en 60 sessies en afnemend pullbackvolume bepalen de rang.
