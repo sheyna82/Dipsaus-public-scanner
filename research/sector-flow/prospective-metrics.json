@@ -1,5 +1,5 @@
 {
-  "last_processed_session": "2026-12-10",
+  "last_processed_session": "2026-12-11",
   "portfolios": {
     "fixed": {
       "correlation_counterfactual": {
@@ -24,7 +24,7 @@
       "pnl_per_1000_eur_day": null,
       "correlation_rejections": 0,
       "missing_correlation": 0,
-      "sessions": 5,
+      "sessions": 6,
       "missing_signal_sessions": 1
     },
     "corr60": {
@@ -50,7 +50,7 @@
       "pnl_per_1000_eur_day": null,
       "correlation_rejections": 0,
       "missing_correlation": 0,
-      "sessions": 5,
+      "sessions": 6,
       "missing_signal_sessions": 1
     },
     "down70": {
@@ -76,7 +76,7 @@
       "pnl_per_1000_eur_day": null,
       "correlation_rejections": 0,
       "missing_correlation": 0,
-      "sessions": 5,
+      "sessions": 6,
       "missing_signal_sessions": 1
     }
   }
