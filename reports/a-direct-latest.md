@@ -1,12 +1,12 @@
 # A-direct shadowrapport
 
-**Revisie 29** · 10-12-2026 18:25 CET · 0 actieve logevents
+**Revisie 30** · 11-12-2026 02:25 CET · 0 actieve logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
 Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 0.
 
-Scanner: 2.522 s · regime CAUTION · dagcache fresh (9.2 u) · intradayfeeds 22, onbeschikbaar 0.
+Scanner: 1.554 s · regime CAUTION · dagcache fresh (0.0 u) · intradayfeeds 0, onbeschikbaar 0.
 
 Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 1, Materials 2, Utilities 1 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
 
@@ -113,16 +113,16 @@ Geen.
 
 ### EU
 
-- **Communication Services** · `UMG.AS` Universal Music Group (+9.0% RS) · `G24.DE` Scout24 (+9.0% RS)
-- **Consumer Discretionary** · `ZAL.DE` Zalando (+15.5% RS) · `ADS.DE` Adidas (+6.9% RS)
-- **Consumer Staples** · `HEN3.DE` Henkel (+11.3% RS) · `HEIA.AS` Heineken (+10.9% RS)
-- **Energy** · `SHELL.AS` Shell plc (+4.3% RS) · `TTE.PA` TotalEnergies (+0.3% RS)
-- **Financials** · `HNR1.DE` Hannover Re (+8.5% RS) · `ASRNL.AS` ASR Nederland (+6.9% RS)
-- **Health Care** · `SAN.PA` Sanofi (+23.0% RS) · `MRK.DE` Merck (+12.3% RS)
-- **Industrials** · `REN.AS` RELX (+20.7% RS) · `WKL.AS` Wolters Kluwer (+20.2% RS)
-- **Information Technology** · `SAP.DE` SAP (-4.6% RS)
-- **Materials** · `DSFIR.AS` DSM Firmenich AG (+18.8% RS) · `HEI.DE` Heidelberg Materials (+13.3% RS)
-- **Utilities** · `EOAN.DE` E.ON (+5.1% RS)
+- **Communication Services** · `UMG.AS` Universal Music Group (+8.3% RS) · `G24.DE` Scout24 (+9.8% RS)
+- **Consumer Discretionary** · `ZAL.DE` Zalando (+17.4% RS) · `ADS.DE` Adidas (+5.9% RS)
+- **Consumer Staples** · `HEIA.AS` Heineken (+11.0% RS) · `HEN3.DE` Henkel (+10.1% RS)
+- **Energy** · `SHELL.AS` Shell plc (+5.8% RS) · `TTE.PA` TotalEnergies (+0.6% RS)
+- **Financials** · `HNR1.DE` Hannover Re (+8.4% RS) · `MUV2.DE` Munich Re (+7.6% RS)
+- **Health Care** · `SAN.PA` Sanofi (+22.7% RS) · `PHIA.AS` Philips (+10.8% RS)
+- **Industrials** · `REN.AS` RELX (+21.9% RS) · `WKL.AS` Wolters Kluwer (+20.9% RS)
+- **Information Technology** · `SAP.DE` SAP (-3.3% RS)
+- **Materials** · `DSFIR.AS` DSM Firmenich AG (+17.9% RS) · `HEI.DE` Heidelberg Materials (+13.9% RS)
+- **Utilities** · `EOAN.DE` E.ON (+6.4% RS)
 
 ### US
 
