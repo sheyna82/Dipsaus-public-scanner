@@ -2,7 +2,7 @@
   "schema": 1,
   "protocol_commit": "70ee346c233691216c469a44be36f8585fbe4e74",
   "first_signal": "2026-12-04",
-  "last_processed_session": "2026-12-15",
+  "last_processed_session": "2026-12-16",
   "portfolios": {
     "fixed": {
       "cash_eur": 50000,
@@ -5678,6 +5678,816 @@
           "signal": "2026-12-14",
           "symbol": "EQR",
           "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CAT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HON",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ETN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UPS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FDX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UNP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CSX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "RTX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NOC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MMM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EMR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PH",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ROK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ITW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PCAR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "META",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GOOGL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NFLX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DIS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CMCSA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TMUS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VZ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "T",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TTWO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CHTR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "OMC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "XOM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CVX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "COP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EOG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SLB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HAL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "OXY",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MPC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VLO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PSX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DVN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FANG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BKR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KMI",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WMB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NVDA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MSFT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AAPL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AVGO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CRM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ORCL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ADBE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NOW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MU",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMAT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LRCX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "JPM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BAC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WFC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "C",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BLK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SCHW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AXP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "V",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "USB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LLY",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UNH",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "JNJ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ABBV",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MRK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PFE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMGN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GILD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TMO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DHR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ISRG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ABT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LIN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "APD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SHW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FCX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NEM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NUE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "STLD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VMC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MLM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PEP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "COST",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MDLZ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KMB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GIS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KHC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMZN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TSLA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LOW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MCD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SBUX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NKE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BKNG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TJX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "F",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MAR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NEE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DUK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AEP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EXC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SRE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "D",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "XEL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ED",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PEG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PLD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EQIX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WELL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SPG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "O",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DLR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PSA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AVB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EQR",
+          "decision": "SCREEN_OR_REGIME"
         }
       ],
       "pending": [],
@@ -5726,6 +6536,12 @@
         },
         {
           "session": "2026-12-15",
+          "equity": 50000,
+          "capital": 0,
+          "signal_available": true
+        },
+        {
+          "session": "2026-12-16",
           "equity": 50000,
           "capital": 0,
           "signal_available": true
@@ -11407,6 +12223,816 @@
           "signal": "2026-12-14",
           "symbol": "EQR",
           "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CAT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HON",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ETN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UPS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FDX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UNP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CSX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "RTX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NOC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MMM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EMR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PH",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ROK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ITW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PCAR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "META",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GOOGL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NFLX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DIS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CMCSA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TMUS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VZ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "T",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TTWO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CHTR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "OMC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "XOM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CVX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "COP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EOG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SLB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HAL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "OXY",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MPC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VLO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PSX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DVN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FANG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BKR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KMI",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WMB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NVDA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MSFT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AAPL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AVGO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CRM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ORCL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ADBE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NOW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MU",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMAT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LRCX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "JPM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BAC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WFC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "C",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BLK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SCHW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AXP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "V",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "USB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LLY",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UNH",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "JNJ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ABBV",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MRK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PFE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMGN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GILD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TMO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DHR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ISRG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ABT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LIN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "APD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SHW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FCX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NEM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NUE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "STLD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VMC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MLM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PEP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "COST",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MDLZ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KMB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GIS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KHC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMZN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TSLA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LOW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MCD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SBUX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NKE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BKNG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TJX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "F",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MAR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NEE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DUK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AEP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EXC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SRE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "D",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "XEL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ED",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PEG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PLD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EQIX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WELL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SPG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "O",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DLR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PSA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AVB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EQR",
+          "decision": "SCREEN_OR_REGIME"
         }
       ],
       "pending": [],
@@ -11455,6 +13081,12 @@
         },
         {
           "session": "2026-12-15",
+          "equity": 50000,
+          "capital": 0,
+          "signal_available": true
+        },
+        {
+          "session": "2026-12-16",
           "equity": 50000,
           "capital": 0,
           "signal_available": true
@@ -17136,6 +18768,816 @@
           "signal": "2026-12-14",
           "symbol": "EQR",
           "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CAT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HON",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ETN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UPS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FDX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UNP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CSX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "RTX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NOC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MMM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EMR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PH",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ROK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ITW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PCAR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "META",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GOOGL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NFLX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DIS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CMCSA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TMUS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VZ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "T",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TTWO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CHTR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "OMC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "XOM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CVX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "COP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EOG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SLB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HAL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "OXY",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MPC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VLO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PSX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DVN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FANG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BKR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KMI",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WMB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NVDA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MSFT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AAPL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AVGO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CRM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ORCL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ADBE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NOW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MU",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMAT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LRCX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "JPM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BAC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WFC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "C",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BLK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SCHW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AXP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "V",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "USB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LLY",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "UNH",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "JNJ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ABBV",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MRK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PFE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMGN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GILD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TMO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DHR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ISRG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ABT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LIN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "APD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SHW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "FCX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NEM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NUE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "STLD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "VMC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MLM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PEP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "COST",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MDLZ",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "CL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KMB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GIS",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "KHC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMZN",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TSLA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "HD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "LOW",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MCD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SBUX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NKE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "BKNG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "TJX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "GM",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "F",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "MAR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "NEE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DUK",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SO",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AEP",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EXC",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SRE",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "D",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "XEL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "ED",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PEG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PLD",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AMT",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EQIX",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "WELL",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "SPG",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "O",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "DLR",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "PSA",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "AVB",
+          "decision": "SCREEN_OR_REGIME"
+        },
+        {
+          "session": "2026-12-16",
+          "signal": "2026-12-15",
+          "symbol": "EQR",
+          "decision": "SCREEN_OR_REGIME"
         }
       ],
       "pending": [],
@@ -17184,6 +19626,12 @@
         },
         {
           "session": "2026-12-15",
+          "equity": 50000,
+          "capital": 0,
+          "signal_available": true
+        },
+        {
+          "session": "2026-12-16",
           "equity": 50000,
           "capital": 0,
           "signal_available": true
