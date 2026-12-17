@@ -1,14 +1,14 @@
 # A-direct shadowrapport
 
-**Revisie 92** · 16-12-2026 23:19 CET · 0 actieve logevents
+**Revisie 93** · 17-12-2026 09:07 CET · 0 actieve logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
 Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 0.
 
-Scanner: 1.185 s · regime CAUTION · dagcache fresh (5.1 u) · intradayfeeds 0, onbeschikbaar 0.
+Scanner: 2.380 s · regime CAUTION · dagcache fresh (0.0 u) · intradayfeeds 18, onbeschikbaar 0.
 
-Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 1, Financials 2, Health Care 2, Industrials 2, Information Technology 1, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 1, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
+Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 1, Financials 2, Health Care 2, Industrials 2, Information Technology 1, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 1, Energy 1, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
 
 | Boek | Kas | Open posities |
 |---|---:|---|
@@ -126,14 +126,14 @@ Geen.
 
 ### US
 
-- **Communication Services** · `CHTR` Charter Communications (+41.7% RS) · `DIS` Walt Disney Company (The) (+25.8% RS)
-- **Consumer Discretionary** · `SN` SharkNinja (+36.1% RS) · `DPZ` Domino's (+21.8% RS)
-- **Consumer Staples** · `CASY` Casey's (+28.5% RS) · `CLX` Clorox (+23.9% RS)
-- **Energy** · `TRGP` Targa Resources (+8.9% RS)
-- **Financials** · `CBOE` Cboe Global Markets (+27.3% RS) · `RKT` Rocket Companies (+27.0% RS)
-- **Health Care** · `BIIB` Biogen (+34.6% RS) · `REGN` Regeneron Pharmaceuticals (+25.3% RS)
-- **Industrials** · `DD` DuPont (+15.9% RS) · `VRSK` Verisk Analytics (+17.9% RS)
-- **Information Technology** · `CSCO` Cisco (+24.7% RS) · `IBM` (+21.0% RS)
-- **Materials** · `VMC` Vulcan Materials Company (+15.0% RS) · `ECL` Ecolab (+11.1% RS)
-- **Real Estate** · `CCI` Crown Castle (+15.7% RS) · `AMT` American Tower (+14.0% RS)
-- **Utilities** · `AWK` American Water Works (+18.2% RS) · `WEC` WEC Energy Group (+12.3% RS)
+- **Communication Services** · `CHTR` Charter Communications (+43.2% RS) · `DIS` Walt Disney Company (The) (+22.2% RS)
+- **Consumer Discretionary** · `SN` SharkNinja (+34.4% RS) · `DPZ` Domino's (+20.1% RS)
+- **Consumer Staples** · `CLX` Clorox (+21.4% RS)
+- **Energy** · `TRGP` Targa Resources (+8.8% RS)
+- **Financials** · `CBOE` Cboe Global Markets (+24.7% RS) · `RKT` Rocket Companies (+26.9% RS)
+- **Health Care** · `BIIB` Biogen (+33.4% RS) · `REGN` Regeneron Pharmaceuticals (+24.4% RS)
+- **Industrials** · `VRSK` Verisk Analytics (+18.0% RS) · `DD` DuPont (+13.6% RS)
+- **Information Technology** · `CSCO` Cisco (+27.1% RS) · `IBM` (+23.3% RS)
+- **Materials** · `VMC` Vulcan Materials Company (+14.2% RS) · `ECL` Ecolab (+10.3% RS)
+- **Real Estate** · `CCI` Crown Castle (+20.3% RS) · `AMT` American Tower (+16.7% RS)
+- **Utilities** · `AWK` American Water Works (+16.3% RS) · `WEC` WEC Energy Group (+11.0% RS)
