@@ -1,14 +1,14 @@
 # A-direct shadowrapport
 
-**Revisie 97** · 17-12-2026 13:07 CET · 0 actieve logevents
+**Revisie 98** · 17-12-2026 14:07 CET · 0 actieve logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
 Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 0.
 
-Scanner: 1.396 s · regime CAUTION · dagcache fresh (4.0 u) · intradayfeeds 18, onbeschikbaar 0.
+Scanner: 2.196 s · regime RISK_OFF · dagcache fresh (0.1 u) · intradayfeeds 18, onbeschikbaar 0.
 
-Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 1, Financials 2, Health Care 2, Industrials 2, Information Technology 1, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 1, Energy 1, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
+Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 1, Financials 2, Health Care 2, Industrials 2, Information Technology 1, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 1, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
 
 | Boek | Kas | Open posities |
 |---|---:|---|
@@ -113,26 +113,26 @@ Geen.
 
 ### EU
 
-- **Communication Services** · `UMG.AS` Universal Music Group (+13.5% RS) · `KPN.AS` KPN (+13.2% RS)
-- **Consumer Discretionary** · `CON.DE` Continental (+10.1% RS) · `ZAL.DE` Zalando (+7.9% RS)
-- **Consumer Staples** · `HEIA.AS` Heineken (+11.9% RS) · `HEN3.DE` Henkel (+9.8% RS)
-- **Energy** · `SHELL.AS` Shell plc (+0.7% RS)
-- **Financials** · `MUV2.DE` Munich Re (+7.9% RS) · `HNR1.DE` Hannover Re (+7.6% RS)
-- **Health Care** · `SAN.PA` Sanofi (+25.3% RS) · `BAYN.DE` Bayer (+9.2% RS)
-- **Industrials** · `WKL.AS` Wolters Kluwer (+27.1% RS) · `REN.AS` RELX (+22.2% RS)
-- **Information Technology** · `SAP.DE` SAP (-2.2% RS)
-- **Materials** · `DSFIR.AS` DSM Firmenich AG (+19.0% RS) · `AKZA.AS` AkzoNobel (+12.9% RS)
-- **Utilities** · `EOAN.DE` E.ON (+5.3% RS) · `RWE.DE` RWE (+0.7% RS)
+- **Communication Services** · `UMG.AS` Universal Music Group (+12.6% RS) · `KPN.AS` KPN (+14.1% RS)
+- **Consumer Discretionary** · `CON.DE` Continental (+8.3% RS) · `ZAL.DE` Zalando (+6.8% RS)
+- **Consumer Staples** · `HEIA.AS` Heineken (+11.9% RS) · `UNA.AS` Unilever (+9.0% RS)
+- **Energy** · `SHELL.AS` Shell plc (+0.6% RS)
+- **Financials** · `MUV2.DE` Munich Re (+8.1% RS) · `HNR1.DE` Hannover Re (+8.3% RS)
+- **Health Care** · `SAN.PA` Sanofi (+25.4% RS) · `SHL.DE` Siemens Healthineers (+10.6% RS)
+- **Industrials** · `WKL.AS` Wolters Kluwer (+27.2% RS) · `REN.AS` RELX (+21.2% RS)
+- **Information Technology** · `SAP.DE` SAP (-3.7% RS)
+- **Materials** · `DSFIR.AS` DSM Firmenich AG (+18.6% RS) · `AKZA.AS` AkzoNobel (+12.2% RS)
+- **Utilities** · `EOAN.DE` E.ON (+7.3% RS) · `RWE.DE` RWE (+0.5% RS)
 
 ### US
 
-- **Communication Services** · `CHTR` Charter Communications (+43.2% RS) · `DIS` Walt Disney Company (The) (+22.2% RS)
-- **Consumer Discretionary** · `SN` SharkNinja (+34.4% RS) · `DPZ` Domino's (+20.1% RS)
-- **Consumer Staples** · `CLX` Clorox (+21.4% RS)
+- **Communication Services** · `CHTR` Charter Communications (+43.2% RS) · `APP` AppLovin (+31.8% RS)
+- **Consumer Discretionary** · `SN` SharkNinja (+34.4% RS) · `HAS` Hasbro (+25.1% RS)
+- **Consumer Staples** · `DLTR` Dollar Tree (+23.7% RS) · `CLX` Clorox (+21.4% RS)
 - **Energy** · `TRGP` Targa Resources (+8.8% RS)
 - **Financials** · `CBOE` Cboe Global Markets (+24.7% RS) · `RKT` Rocket Companies (+26.9% RS)
 - **Health Care** · `BIIB` Biogen (+33.4% RS) · `REGN` Regeneron Pharmaceuticals (+24.4% RS)
-- **Industrials** · `VRSK` Verisk Analytics (+18.0% RS) · `DD` DuPont (+13.6% RS)
+- **Industrials** · `VRSK` Verisk Analytics (+18.0% RS) · `BR` Broadridge Financial Solutions (+16.8% RS)
 - **Information Technology** · `CSCO` Cisco (+27.1% RS) · `IBM` (+23.3% RS)
 - **Materials** · `VMC` Vulcan Materials Company (+14.2% RS) · `ECL` Ecolab (+10.3% RS)
 - **Real Estate** · `CCI` Crown Castle (+20.3% RS) · `AMT` American Tower (+16.7% RS)
