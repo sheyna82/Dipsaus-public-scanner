@@ -1,12 +1,12 @@
 # A-direct shadowrapport
 
-**Revisie 149** · 22-12-2026 12:07 CET · 0 actieve logevents
+**Revisie 150** · 22-12-2026 13:07 CET · 0 actieve logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
 Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 0.
 
-Scanner: 1.319 s · regime CAUTION · dagcache fresh (3.0 u) · intradayfeeds 17, onbeschikbaar 0.
+Scanner: 2.025 s · regime CAUTION · dagcache fresh (4.0 u) · intradayfeeds 17, onbeschikbaar 0.
 
 Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 1, Financials 2, Health Care 2, Industrials 2, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
 
