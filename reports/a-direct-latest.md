@@ -1,12 +1,12 @@
 # A-direct shadowrapport
 
-**Revisie 233** · 28-12-2026 22:37 CET · 0 actieve logevents
+**Revisie 234** · 29-12-2026 00:56 CET · 0 actieve logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
 Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 0.
 
-Scanner: 0.746 s · regime CAUTION · dagcache fresh (5.0 u) · intradayfeeds 0, onbeschikbaar 0.
+Scanner: 1.157 s · regime CAUTION · dagcache fresh (0.0 u) · intradayfeeds 0, onbeschikbaar 0.
 
 Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Financials 2, Health Care 2, Industrials 2, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
 
@@ -113,14 +113,14 @@ Geen.
 
 ### EU
 
-- **Communication Services** · `G24.DE` Scout24 (+20.4% RS) · `UMG.AS` Universal Music Group (+15.8% RS)
-- **Consumer Discretionary** · `CON.DE` Continental (+12.5% RS) · `ZAL.DE` Zalando (+0.9% RS)
-- **Consumer Staples** · `UNA.AS` Unilever (+4.5% RS) · `HEIA.AS` Heineken (+4.8% RS)
-- **Financials** · `ALV.DE` Allianz (+7.3% RS) · `ASRNL.AS` ASR Nederland (+7.1% RS)
-- **Health Care** · `SAN.PA` Sanofi (+16.1% RS) · `SHL.DE` Siemens Healthineers (+10.4% RS)
-- **Industrials** · `WKL.AS` Wolters Kluwer (+22.9% RS) · `REN.AS` RELX (+17.7% RS)
-- **Materials** · `DSFIR.AS` DSM Firmenich AG (+13.2% RS) · `AKZA.AS` AkzoNobel (+10.3% RS)
-- **Utilities** · `EOAN.DE` E.ON (+4.7% RS) · `RWE.DE` RWE (+1.7% RS)
+- **Communication Services** · `G24.DE` Scout24 (+19.6% RS) · `UMG.AS` Universal Music Group (+15.0% RS)
+- **Consumer Discretionary** · `CON.DE` Continental (+11.7% RS) · `ZAL.DE` Zalando (+0.1% RS)
+- **Consumer Staples** · `UNA.AS` Unilever (+3.7% RS) · `HEIA.AS` Heineken (+4.0% RS)
+- **Financials** · `ALV.DE` Allianz (+6.5% RS) · `ASRNL.AS` ASR Nederland (+6.3% RS)
+- **Health Care** · `SAN.PA` Sanofi (+15.3% RS) · `SHL.DE` Siemens Healthineers (+9.6% RS)
+- **Industrials** · `WKL.AS` Wolters Kluwer (+22.1% RS) · `REN.AS` RELX (+16.9% RS)
+- **Materials** · `DSFIR.AS` DSM Firmenich AG (+12.4% RS) · `AKZA.AS` AkzoNobel (+9.5% RS)
+- **Utilities** · `EOAN.DE` E.ON (+3.9% RS) · `RWE.DE` RWE (+0.9% RS)
 
 ### US
 
