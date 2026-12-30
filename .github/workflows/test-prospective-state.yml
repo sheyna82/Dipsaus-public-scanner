@@ -210,3 +210,40 @@ jobs:
           finally:
               print(f"ntfy accepted {accepted}/{len(messages)} message(s)", flush=True)
           PY
+
+
+  cooperative-readback:
+    # Observe the existing public JSON independently; no signal, notification or state writes.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate and record current cooperative WATCH candidates
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timezone
+          import json, os
+          from research_cooperative_reader import fetch_candidates, assess
+          now = datetime.now(timezone.utc)
+          result = []
+          for row in fetch_candidates(now):
+              status = assess(row, None, now)["status"]
+              if status != "NEEDS_FRESH_QUOTE":
+                  continue
+              result.append(dict(received_at=now.isoformat(), status="WATCH_ONLY",
+                                 candidate=row, broker_verified=False))
+          receipt = dict(received_at=now.isoformat(), count=len(result), rows=result)
+          payload = json.dumps(receipt, indent=2)
+          print("COOPERATIVE_READBACK", payload)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(f"### Public cooperative readback: {len(result)} candidate(s)\n\n")
+              summary.write("\n```json\n" + payload + "\n```\n")
+          PY
