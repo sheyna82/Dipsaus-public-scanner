@@ -159,6 +159,12 @@ def render_report(snapshot, previous_event_count=None, run_result=None):
             f"Shortlist per regio en sector: {sectors}.",
             "",
         ])
+        if "gate_counts" in diagnostics:
+            gate_counts = diagnostics["gate_counts"]
+            lines.extend(["Filterdiagnose (één uitkomst per opgehaalde instrumentfeed): " +
+                          (", ".join(f"{key} {value}" for key, value in gate_counts.items()) or
+                           "geen actieve of behouden feeds"), "",
+                          "Dagcache-label betreft aanmaaktijd; de vorige afgesloten beurssessie wordt per instrument apart geverifieerd.", ""])
     actions = [action_detail(event) for event in new_events
                if event["kind"] in {"ENTRY", "MOVE_STOP_BE", "NEAR_EXIT", "EXIT"}]
     if actions:

@@ -79,3 +79,23 @@ def is_current_daily(snapshot, now):
     while not any(calendar.is_session(day.isoformat()) for calendar in calendars):
         day -= timedelta(days=1)
     return datetime.fromtimestamp(snapshot["generated_at"], zone).date() == day
+
+
+
+def prior_session_evidence(calendar, session_day, daily_bars):
+    """Check instrument bars, not just snapshot generation time.
+
+    Session labels are venue-specific, including weekends and holidays.
+    Exclude the current (possibly incomplete) session and refuse unknown history.
+    """
+    prior_days = [point.get("date") for point in daily_bars
+                  if isinstance(point.get("date"), str) and point["date"] < session_day]
+    observed = max(prior_days, default=None)
+    try:
+        if not calendar.is_session(session_day):
+            return dict(status="CALENDAR_UNVERIFIED", expected=None, observed=observed)
+        expected = calendar.previous_session(session_day).date().isoformat()
+    except (AttributeError, TypeError, ValueError, IndexError, KeyError):
+        return dict(status="CALENDAR_UNVERIFIED", expected=None, observed=observed)
+    return dict(status="OK" if observed == expected else "DAILY_LAST_SESSION_MISSING",
+                expected=expected, observed=observed)
