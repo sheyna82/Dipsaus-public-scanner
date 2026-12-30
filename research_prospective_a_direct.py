@@ -300,20 +300,26 @@ def complete_bars(result, calendar, zone, now):
     return good
 
 
-def find_signal(symbol, venue, currency, day, observed, daily, fx, now, smoke):
-    import research_cooperative_market_report as market
-    from research_structure_entry_v3 import financial
-    from us_recovery_map import recovery_map
+def find_signal(symbol, venue, currency, day, observed, daily, fx, now, smoke, *, explain=None):
+    def reject(reason):
+        if explain is not None:
+            explain(reason)
+        return None
 
     if not observed:
-        return
+        return reject("NO_COMPLETE_INTRADAY_BARS")
     last = observed[-1]
     signal_ts = last["ts"] + BAR_SECONDS
     if not smoke and now - signal_ts > 900:
-        return
+        return reject("INTRADAY_STALE")
     prior = sorted((bar for bar in daily if bar["date"] < day), key=lambda bar: bar["date"])
-    if len(prior) < 65 or (currency != "EUR" and fx is None):
-        return
+    if len(prior) < 65:
+        return reject("DAILY_HISTORY_INSUFFICIENT")
+    if currency != "EUR" and fx is None:
+        return reject("FX_MISSING")
+    import research_cooperative_market_report as market
+    from research_structure_entry_v3 import financial
+    from us_recovery_map import recovery_map
     price = last["close"]
     low = min(bar["low"] for bar in observed)
     high = max(bar["high"] for bar in observed)
@@ -326,17 +332,20 @@ def find_signal(symbol, venue, currency, day, observed, daily, fx, now, smoke):
                   *(zone["low_usd"] for zone in recovery["historical_overhead_pivot_zones"])]
     levels = [value for value in references if value is not None and value > price]
     if not levels or stop is None or not 0 < stop < price:
-        return
+        return reject("STRUCTURAL_LEVELS_MISSING")
     context = dict(symbol=symbol, venue=venue, currency=currency, session=day,
                    price=price, day_high=high, day_low=low, intraday_structure={"quality": False})
     target = market.structural_shadow_v2(history, price, min(levels), stop, currency, fx, context)["target"]
     assessment = financial(context, price, target, stop, fx)
     if assessment["financial_pass"]:
+        if explain is not None:
+            explain("SIGNAL")
         drop = low / prior[-1]["close"] - 1
         rebound = price / low - 1
         return dict(key=f"{symbol}:{signal_ts}", symbol=symbol, session=day, signal_ts=signal_ts,
                     price=price, target=target, stop=stop, drop=drop, rebound=rebound,
                     generator=drop <= -.01 and rebound >= .008, financial=assessment)
+    return reject("FINANCIAL_BLOCK")
 
 
 def collect_feeds(now, smoke):
@@ -531,6 +540,11 @@ def advance_book(ledger, book, feeds, fx_rows, now, *, market_data=None, diagnos
             # Exits use the last valid data. Fresh indicators are required to take new risk.
             if diagnostics["freshness"] != "fresh" or len(daily) < 15 or row.get("earnings_status") == "blackout":
                 continue
+            if diagnostics.get("daily_session_validation"):
+                from a_direct_run_support import prior_session_evidence
+                calendar = feeds[feed_key(signal)][1]
+                if prior_session_evidence(calendar, bar["day"], daily)["status"] != "OK":
+                    continue
             observed_low = min([price, *(point["low"] for point in session if point["ts"] < timestamp)])
             if adverse_gap(session[0]["open"], observed_low, daily, atr14(daily)):
                 ledger.append("REJECT", f"{book}:reject:{key}", now, book=book,

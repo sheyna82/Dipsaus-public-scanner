@@ -1,13 +1,14 @@
 """Read cached daily data and request only the intraday feeds needed for this run."""
 
 from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
 from datetime import datetime
 import threading
 import math
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 
-from a_direct_run_support import is_current_daily
+from a_direct_run_support import is_current_daily, prior_session_evidence
 from a_direct_universe import DATA, EXCHANGES, fx_symbol, instrument, load_snapshot
 from research_prospective_a_direct import BOOKS, BAR_SECONDS, complete_bars, find_signal, prior_fx
 from us_momentum_recovery_discovery import CHART, get_json
@@ -97,6 +98,7 @@ def collect_cached(snapshot, now, directory=DATA, fetch=fetch_intraday):
             aliases[key] = canonical
             retained.add(canonical)
     feeds, signals, coverage = {}, [], []
+    gate_counts = Counter()
     active = {}
     calendars = {}
     for key, instrument_info in instruments.items():
@@ -146,20 +148,40 @@ def collect_cached(snapshot, now, directory=DATA, fetch=fetch_intraday):
             row, calendar, day, session_active = active[key]
             currency = row["currency"]
             feeds[key] = (bars, calendar, currency)
-            coverage.append(dict(symbol=key, bars=len(bars), error=error))
             observed = [b for b in bars if b["day"] == day]
             prior = [b for b in row.get("bars", []) if b["date"] < day]
-            if (not session_active or not fresh or key not in shortlist or not observed
-                    or adverse_gap(observed[0]["open"], min(b["low"] for b in observed), prior, row["atr"])):
-                continue
-            signal = find_signal(key, row["exchange"], currency, day, observed, prior,
-                                 prior_fx(fx_rows, day, currency), now, False)
-            if signal:
-                # A session boundary and the latest complete bar determine the signal timestamp.
-                signal["symbol"] = row["yahoo_ticker"]
-                fields = ("instrument_key", "sector", "market", "exchange", "relative_strength", "rank", "earnings_status")
-                signal.update({field: row[field] for field in fields}, market_regime=regime)
-                signals.append(signal)
+            evidence = prior_session_evidence(calendar, day, prior)
+            record = dict(symbol=key, bars=len(bars), session_bars=len(observed),
+                          error=error, daily_expected=evidence["expected"],
+                          daily_observed=evidence["observed"])
+            coverage.append(record)
+            if not session_active:
+                reason = "EXIT_MONITOR_ONLY"
+            elif key not in shortlist:
+                reason = "RETAINED_NOT_SHORTLISTED"
+            elif error:
+                reason = "INTRADAY_DATA_UNAVAILABLE"
+            elif not fresh:
+                reason = "DAILY_CACHE_STALE"
+            elif evidence["status"] != "OK":
+                reason = evidence["status"]
+            elif not observed:
+                reason = "NO_COMPLETE_INTRADAY_BARS"
+            elif adverse_gap(observed[0]["open"], min(b["low"] for b in observed), prior, row["atr"]):
+                reason = "ADVERSE_GAP"
+            else:
+                reasons = []
+                signal = find_signal(key, row["exchange"], currency, day, observed, prior,
+                                     prior_fx(fx_rows, day, currency), now, False, explain=reasons.append)
+                reason = reasons[-1] if reasons else "UNCLASSIFIED"
+                if signal:
+                    # Preserve the existing simulated signal and book semantics.
+                    signal["symbol"] = row["yahoo_ticker"]
+                    fields = ("instrument_key", "sector", "market", "exchange", "relative_strength", "rank", "earnings_status")
+                    signal.update({field: row[field] for field in fields}, market_regime=regime)
+                    signals.append(signal)
+            gate_counts[reason] += 1
+            record["gate"] = reason
     for alias, canonical in aliases.items():
         feeds[alias] = feeds[canonical]
     diagnostics = dict(
@@ -176,5 +198,6 @@ def collect_cached(snapshot, now, directory=DATA, fetch=fetch_intraday):
             for key in shortlist
         ] if daily is not None else None,
         requested=len(active), unavailable=sum(row["error"] is not None for row in coverage),
+        gate_counts=dict(sorted(gate_counts.items())), daily_session_validation=True,
     )
     return feeds, signals, coverage, fx_rows, metadata, diagnostics

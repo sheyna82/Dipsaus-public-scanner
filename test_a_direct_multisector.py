@@ -17,6 +17,7 @@ import a_direct_universe as universe
 import publish_a_direct_shadow as publisher
 import research_prospective_a_direct as engine
 from test_prospective_state import DAY, FX, NOW, bar, feed, signal
+from test_a_direct_gate_diagnostics import TestSessionEvidence
 
 SEED = Path(__file__).with_name("state") / "a-direct-pilot-r6"
 
