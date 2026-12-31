@@ -19,6 +19,7 @@ from research_prospective_a_direct import atomic_write, encode
 DATA = Path("state/a-direct-market-data")
 VERSION = 1
 BENCHMARKS = {"US": "SPY", "EU": "IMEU.AS"}
+DAILY_BENCHMARK_VENUES = {"SPY": "XNYS", "QQQ": "XNAS", "^VIX": "XNYS", "IMEU.AS": "XAMS"}
 SECTORS = (
     "Communication Services", "Consumer Discretionary", "Consumer Staples", "Energy",
     "Financials", "Health Care", "Industrials", "Information Technology", "Materials",
@@ -192,6 +193,15 @@ def validate(snapshot, kind):
         if snapshot["regime"] not in {"RISK_ON", "CAUTION", "RISK_OFF"}:
             raise ValueError("Invalid market regime")
         shortlist = snapshot["shortlist"]
+        retry_keys = snapshot.get("daily_retry_keys", [])
+        if (not isinstance(retry_keys, list) or not all(isinstance(key, str) and key in instruments
+                                                        for key in retry_keys)):
+            raise ValueError("Invalid daily retry keys")
+        benchmark_dates = snapshot.get("benchmark_last_dates", {})
+        if (not isinstance(benchmark_dates, dict) or not set(benchmark_dates) <= set(DAILY_BENCHMARK_VENUES)
+                or any(not isinstance(day, str) or date.fromisoformat(day).isoformat() != day
+                       for day in benchmark_dates.values())):
+            raise ValueError("Invalid benchmark session dates")
         if len(shortlist) > 44 or len(set(shortlist)) != len(shortlist):
             raise ValueError("Invalid shortlist size")
         for key in shortlist:
@@ -496,7 +506,8 @@ def batch_daily(tickers, download=None, pause=time.sleep, chunk_size=60):
                     if ticker not in frame.columns.get_level_values(0):
                         continue
                     rows = []
-                    for day, bar in frame[ticker].dropna(subset=["Open", "High", "Low", "Close"]).iterrows():
+                    raw = frame[ticker]
+                    for day, bar in raw.dropna(subset=["Open", "High", "Low", "Close"]).iterrows():
                         values = {k: float(bar[k.title()]) for k in ("open", "high", "low", "close", "volume")}
                         if not math.isfinite(values["volume"]):
                             values["volume"] = 0.0
@@ -504,6 +515,12 @@ def batch_daily(tickers, download=None, pause=time.sleep, chunk_size=60):
                             rows.append(dict(date=day.date().isoformat(), **values))
                     if rows:
                         result[ticker] = rows
+                    # Raw frame may contain union-index dates with missing OHLC.
+                    # Log only the affected stage, without treating those dates as valid bars.
+                    raw_last = raw.index.max().date().isoformat() if len(raw.index) else None
+                    normalized_last = rows[-1]["date"] if rows else None
+                    if raw_last != normalized_last:
+                        progress(f"Yahoo {ticker}: raw last {raw_last}, normalized last {normalized_last}")
                 pending = [ticker for ticker in pending if ticker not in result]
                 if not pending:
                     break
@@ -623,8 +640,9 @@ def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings
     prior_daily = load_snapshot(directory, "daily", now) or {}
     prior = prior_daily.get("instruments", {})
     if catch_up:
-        if prior_daily.get("shortlist"):
-            instruments = {key: prior[key] for key in prior_daily["shortlist"]}
+        previous_keys = list(dict.fromkeys(prior_daily.get("shortlist", []) + prior_daily.get("daily_retry_keys", [])))
+        if previous_keys:
+            instruments = {key: prior[key] for key in previous_keys}
         else:
             instruments = {row["instrument_key"]: row for row in (instrument(*item) for item in BOOTSTRAP)}
         # Remove stale daily indicator fields before the shortlist is re-evaluated.
@@ -663,6 +681,32 @@ def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings
     for ticker, bars in histories.items():
         if ticker not in fx_tickers.values():
             histories[ticker] = [bar for bar in bars if bar["date"] < today]
+    # Re-request only missing-session candidates/benchmarks. The caller's existing
+    # 120-second catch-up timeout bounds the entire recovery, including retries.
+    from a_direct_run_support import daily_history_evidence
+
+    venues = {row["yahoo_ticker"]: row["exchange"] for key, row in instruments.items()
+              if catch_up or key in prior_daily.get("shortlist", [])
+              or key in prior_daily.get("daily_retry_keys", []) or key in retained}
+    venues.update(DAILY_BENCHMARK_VENUES)
+    gaps = {ticker: daily_history_evidence(venue, now, histories.get(ticker, []))
+            for ticker, venue in venues.items()}
+    retry = [ticker for ticker, item in gaps.items() if item["status"] == "DAILY_LAST_SESSION_MISSING"]
+    if retry:
+        for ticker in retry:
+            item = gaps[ticker]
+            progress(f"Daily session gap {ticker}: expected {item['expected']}, normalized {item['observed']}")
+        recovered = download(retry)
+        for ticker in retry:
+            bars = [bar for bar in recovered.get(ticker, []) if bar["date"] < today]
+            item = daily_history_evidence(venues[ticker], now, bars)
+            progress(f"Daily session retry {ticker}: expected {item['expected']}, normalized {item['observed']}")
+            if item["status"] == "OK" and len(bars) >= min(210, len(histories.get(ticker, []))):
+                histories[ticker] = bars
+    if catch_up and instruments and not any(
+            daily_history_evidence(row["exchange"], now, histories.get(row["yahoo_ticker"], []))["status"] == "OK"
+            for row in instruments.values()):
+        raise ValueError("No catch-up instrument has the expected daily session; retained previous snapshot")
     missing = [ticker for ticker in (*BENCHMARKS.values(), "QQQ", "^VIX", "EURUSD=X")
                if not histories.get(ticker)]
     covered = sum(bool(histories.get(ticker)) for ticker in tickers)
@@ -689,7 +733,26 @@ def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings
     # Keep metadata for every universe name, including retained positions outside the shortlist.
     snapshot = dict(schema_version=VERSION, kind="daily", generated_at=now, regime=regime_for(histories),
                     shortlist=list(selected), instruments={**instruments, **retained, **selected}, fx=fx,
-                    refresh_mode="catch_up" if catch_up else "daily")
+                    refresh_mode="catch_up" if catch_up else "daily",
+                    daily_retry_keys=sorted(key for key, row in instruments.items()
+                                            if row["yahoo_ticker"] in venues
+                                            and daily_history_evidence(row["exchange"], now,
+                                                histories.get(row["yahoo_ticker"], []))["status"] != "OK"),
+                    benchmark_last_dates={ticker: histories[ticker][-1]["date"]
+                                          for ticker in DAILY_BENCHMARK_VENUES})
+    from a_direct_run_support import daily_cache_gaps
+
+    remaining = daily_cache_gaps(snapshot, now)
+    if remaining:
+        progress(f"Daily session verification: {len(remaining)} outstanding gaps")
+        for key, item in remaining.items():
+            progress(f"Daily session gap {key}: expected {item['expected']}, observed {item['observed']}")
+    # Never publish a newly stamped cache if no selected candidate has a confirmed
+    # prior session, or all benchmark histories are stale. A partial recovery can
+    # still be used by the existing per-instrument scanner gate.
+    if (selected and all(key in remaining for key in selected)
+            or all(ticker in remaining for ticker in DAILY_BENCHMARK_VENUES)):
+        raise ValueError("Daily session verification failed; retained previous snapshot")
     save_snapshot(directory, snapshot)
     progress(f"Saved daily snapshot: regime {snapshot['regime']}, {len(selected)} shortlisted listings")
     return snapshot
