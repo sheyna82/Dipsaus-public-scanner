@@ -633,7 +633,9 @@ def select_shortlist(ranked, now, check_earnings=earnings_status):
 
 
 def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings=earnings_status,
-                  state_dir=None, *, catch_up=False):
+                  state_dir=None, *, catch_up=False, research_observer=None):
+    if research_observer is not None and catch_up:
+        raise ValueError("The headroom experiment requires a full daily universe")
     now = time.time() if now is None else now
     progress("Daily shortlist refresh started")
     universe = load_snapshot(directory, "universe", now)
@@ -753,6 +755,9 @@ def refresh_daily(directory=DATA, now=None, download=batch_daily, check_earnings
     if (selected and all(key in remaining for key in selected)
             or all(ticker in remaining for ticker in DAILY_BENCHMARK_VENUES)):
         raise ValueError("Daily session verification failed; retained previous snapshot")
+    if research_observer is not None:
+        # Explicit research callers only; use the full histories before they are discarded.
+        research_observer(snapshot, instruments, histories, ranked, selected, now, check_earnings)
     save_snapshot(directory, snapshot)
     progress(f"Saved daily snapshot: regime {snapshot['regime']}, {len(selected)} shortlisted listings")
     return snapshot
