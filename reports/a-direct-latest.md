@@ -1,16 +1,16 @@
 # A-direct shadowrapport
 
-**Revisie 271** · 31-12-2026 09:07 CET · 0 actieve logevents
+**Revisie 272** · 31-12-2026 10:07 CET · 0 actieve logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
 Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 0.
 
-Scanner: 2.046 s · regime CAUTION · dagcache fresh (6.2 u) · intradayfeeds 9, onbeschikbaar 0.
+Scanner: 2.124 s · regime CAUTION · dagcache fresh (0.0 u) · intradayfeeds 9, onbeschikbaar 0.
 
 Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Financials 2, Health Care 2, Industrials 2, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
 
-Filterdiagnose (één uitkomst per opgehaalde instrumentfeed): DAILY_LAST_SESSION_MISSING 9
+Filterdiagnose (één uitkomst per opgehaalde instrumentfeed): FINANCIAL_BLOCK 9
 
 Dagcache-label betreft aanmaaktijd; de vorige afgesloten beurssessie wordt per instrument apart geverifieerd.
 
@@ -117,25 +117,25 @@ Geen.
 
 ### EU
 
-- **Communication Services** · `UMG.AS` Universal Music Group (+15.5% RS) · `G24.DE` Scout24 (+15.5% RS)
-- **Consumer Discretionary** · `CON.DE` Continental (+9.0% RS) · `ZAL.DE` Zalando (-0.4% RS)
-- **Consumer Staples** · `UNA.AS` Unilever (+5.1% RS) · `AD.AS` Ahold Delhaize (+5.0% RS)
-- **Financials** · `ALV.DE` Allianz (+7.0% RS) · `ASRNL.AS` ASR Nederland (+6.4% RS)
-- **Health Care** · `SAN.PA` Sanofi (+19.4% RS) · `BAYN.DE` Bayer (+10.3% RS)
-- **Industrials** · `WKL.AS` Wolters Kluwer (+23.4% RS) · `REN.AS` RELX (+18.4% RS)
-- **Materials** · `DSFIR.AS` DSM Firmenich AG (+13.3% RS) · `AKZA.AS` AkzoNobel (+7.2% RS)
-- **Utilities** · `EOAN.DE` E.ON (+4.4% RS) · `RWE.DE` RWE (+0.8% RS)
+- **Communication Services** · `G24.DE` Scout24 (+17.1% RS) · `UMG.AS` Universal Music Group (+15.1% RS)
+- **Consumer Discretionary** · `CON.DE` Continental (+9.5% RS) · `ZAL.DE` Zalando (+1.2% RS)
+- **Consumer Staples** · `AD.AS` Ahold Delhaize (+5.8% RS) · `UNA.AS` Unilever (+4.4% RS)
+- **Financials** · `ASRNL.AS` ASR Nederland (+3.7% RS) · `ALV.DE` Allianz (+6.4% RS)
+- **Health Care** · `SAN.PA` Sanofi (+17.6% RS) · `BAYN.DE` Bayer (+12.7% RS)
+- **Industrials** · `WKL.AS` Wolters Kluwer (+22.4% RS) · `REN.AS` RELX (+18.0% RS)
+- **Materials** · `DSFIR.AS` DSM Firmenich AG (+11.0% RS) · `AKZA.AS` AkzoNobel (+5.3% RS)
+- **Utilities** · `EOAN.DE` E.ON (+4.6% RS) · `RWE.DE` RWE (+0.3% RS)
 
 ### US
 
-- **Communication Services** · `APP` AppLovin (+54.4% RS) · `CHTR` Charter Communications (+46.5% RS)
-- **Consumer Discretionary** · `CVNA` Carvana (+20.7% RS) · `SN` SharkNinja (+22.0% RS)
-- **Consumer Staples** · `CASY` Casey's (+21.5% RS) · `DLTR` Dollar Tree (+20.6% RS)
-- **Energy** · `TRGP` Targa Resources (+14.0% RS) · `LNG` Cheniere Energy (+12.0% RS)
-- **Financials** · `CBOE` Cboe Global Markets (+24.9% RS) · `RKT` Rocket Companies (+19.1% RS)
-- **Health Care** · `BIIB` Biogen (+30.1% RS) · `REGN` Regeneron Pharmaceuticals (+27.3% RS)
-- **Industrials** · `VRSK` Verisk Analytics (+20.3% RS) · `BR` Broadridge Financial Solutions (+18.7% RS)
-- **Information Technology** · `GEN` Gen Digital (+33.3% RS) · `CDW` CDW Corporation (+28.1% RS)
-- **Materials** · `NUE` Nucor (+15.8% RS) · `MLM` Martin Marietta Materials (+12.6% RS)
-- **Real Estate** · `CCI` Crown Castle (+23.9% RS) · `AMT` American Tower (+18.3% RS)
-- **Utilities** · `AWK` American Water Works (+11.5% RS) · `ED` Consolidated Edison (+8.4% RS)
+- **Communication Services** · `APP` AppLovin (+49.2% RS) · `CHTR` Charter Communications (+47.7% RS)
+- **Consumer Discretionary** · `CVNA` Carvana (+18.3% RS) · `SN` SharkNinja (+21.2% RS)
+- **Consumer Staples** · `DLTR` Dollar Tree (+21.9% RS) · `CASY` Casey's (+21.7% RS)
+- **Energy** · `TRGP` Targa Resources (+12.0% RS) · `LNG` Cheniere Energy (+11.0% RS)
+- **Financials** · `CBOE` Cboe Global Markets (+25.0% RS) · `RKT` Rocket Companies (+14.6% RS)
+- **Health Care** · `BIIB` Biogen (+31.2% RS) · `REGN` Regeneron Pharmaceuticals (+28.1% RS)
+- **Industrials** · `BR` Broadridge Financial Solutions (+20.0% RS) · `VRSK` Verisk Analytics (+22.3% RS)
+- **Information Technology** · `GEN` Gen Digital (+39.0% RS) · `CDW` CDW Corporation (+29.2% RS)
+- **Materials** · `MLM` Martin Marietta Materials (+12.7% RS) · `NUE` Nucor (+10.6% RS)
+- **Real Estate** · `CCI` Crown Castle (+22.6% RS) · `AMT` American Tower (+18.2% RS)
+- **Utilities** · `AWK` American Water Works (+13.4% RS) · `ED` Consolidated Edison (+9.4% RS)
