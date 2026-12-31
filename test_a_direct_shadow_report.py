@@ -292,7 +292,8 @@ class TestScheduleRecovery(unittest.TestCase):
 
         now = datetime.fromisoformat("2026-12-10T09:07:00+01:00").timestamp()
         old = {"generated_at": now - 24 * 3600}
-        for cache, should_refresh in ((None, True), (old, True), ({"generated_at": now - 1800}, False)):
+        for cache, should_refresh in ((None, True), (old, True), ({"generated_at": now - 1800, "benchmark_last_dates":
+                                      {ticker: "2026-12-09" for ticker in ("SPY", "QQQ", "^VIX", "IMEU.AS")}}, False)):
             with (
                 self.subTest(cache=cache),
                 patch("a_direct_universe.load_snapshot", return_value=cache),

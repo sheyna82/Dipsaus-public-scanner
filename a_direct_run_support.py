@@ -99,3 +99,37 @@ def prior_session_evidence(calendar, session_day, daily_bars):
         return dict(status="CALENDAR_UNVERIFIED", expected=None, observed=observed)
     return dict(status="OK" if observed == expected else "DAILY_LAST_SESSION_MISSING",
                 expected=expected, observed=observed)
+
+
+
+def daily_history_evidence(exchange, now, bars):
+    """The last session strictly before the local date (also on holidays)."""
+    import exchange_calendars as xc
+    from a_direct_universe import EXCHANGES
+
+    calendar = xc.get_calendar(EXCHANGES[exchange][2])
+    day = datetime.fromtimestamp(now, calendar.tz).date().isoformat()
+    try:
+        session = calendar.date_to_session(day, direction="next").date().isoformat()
+    except (AttributeError, TypeError, ValueError, IndexError, KeyError):
+        return dict(status="CALENDAR_UNVERIFIED", expected=None, observed=None)
+    # Exclude today even when it is a non-session date; do not accept future rows.
+    return prior_session_evidence(calendar, session, [bar for bar in bars if bar["date"] < day])
+
+
+def daily_cache_gaps(snapshot, now):
+    """Return gaps in active/retained histories and required benchmark evidence."""
+    from a_direct_universe import DAILY_BENCHMARK_VENUES
+
+    if snapshot is None:
+        return {}
+    rows = snapshot.get("instruments", {})
+    active = (set(snapshot.get("shortlist", [])) | set(snapshot.get("daily_retry_keys", []))
+              | {k for k, row in rows.items() if "bars" in row})
+    evidence = {key: daily_history_evidence(rows[key]["exchange"], now, rows[key].get("bars", []))
+                for key in sorted(active)}
+    dates = snapshot.get("benchmark_last_dates", {})
+    for ticker, venue in DAILY_BENCHMARK_VENUES.items():
+        day = dates.get(ticker)
+        evidence[ticker] = daily_history_evidence(venue, now, [{"date": day}] if isinstance(day, str) else [])
+    return {key: item for key, item in evidence.items() if item["status"] != "OK"}

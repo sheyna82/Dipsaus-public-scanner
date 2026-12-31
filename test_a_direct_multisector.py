@@ -22,8 +22,8 @@ from test_a_direct_gate_diagnostics import TestSessionEvidence
 SEED = Path(__file__).with_name("state") / "a-direct-pilot-r6"
 
 
-def history(count=220, step=.2):
-    start = date(2026, 1, 1)
+def history(count=220, step=.2, end=None):
+    start = end - timedelta(days=count - 1) if end else date(2026, 1, 1)
     return [dict(date=(start + timedelta(days=index)).isoformat(), open=close, low=close-1,
                  high=close+1, close=close, volume=200_000.)
             for index in range(count) for close in (100 + index * step,)]
@@ -96,7 +96,7 @@ class UniverseTests(unittest.TestCase):
         rows[0]["indices"] = ["SP500", "NASDAQ100"]
         rows[1]["indices"] = ["STOXX600", "AEX", "DAX"]
         instruments = {row["instrument_key"]: row for row in rows}
-        histories = {ticker: history() for ticker in ("SPY", "QQQ", universe.BENCHMARKS["EU"], "ABC", "ABC.AS")}
+        histories = {ticker: history(end=date(2026, 11, 27)) for ticker in ("SPY", "QQQ", universe.BENCHMARKS["EU"], "ABC", "ABC.AS")}
         histories["^VIX"] = [dict(date="2026-11-27", close=18)]
         histories["EURUSD=X"] = [dict(date="2026-11-27", close=1.1)]
         with TemporaryDirectory() as directory:
@@ -114,7 +114,7 @@ class UniverseTests(unittest.TestCase):
         rows[0]["indices"] = ["SP500", "NASDAQ100"]
         rows[1]["indices"] = ["STOXX600", "AEX", "DAX"]
         instruments = {row["instrument_key"]: row for row in rows}
-        histories = {ticker: history() for ticker in ("SPY", "QQQ", universe.BENCHMARKS["EU"], "ABC")}
+        histories = {ticker: history(end=date(2026, 11, 27)) for ticker in ("SPY", "QQQ", universe.BENCHMARKS["EU"], "ABC")}
         histories["^VIX"] = [dict(date="2026-11-27", close=18)]
         histories["EURUSD=X"] = [dict(date="2026-11-27", close=1.1)]
         with TemporaryDirectory() as directory:
