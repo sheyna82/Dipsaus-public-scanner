@@ -1,14 +1,14 @@
 # A-direct shadowrapport
 
-**Revisie 287** · 01-01-2027 03:05 CET · 0 actieve logevents
+**Revisie 288** · 01-01-2027 09:07 CET · 0 actieve logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
 Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 0.
 
-Scanner: 1.460 s · regime CAUTION · dagcache stale (0.0 u) · intradayfeeds 0, onbeschikbaar 0.
+Scanner: 1.541 s · regime CAUTION · dagcache stale (0.0 u) · intradayfeeds 0, onbeschikbaar 0.
 
-Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Financials 2, Health Care 2, Industrials 2, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 2, Real Estate 2, Utilities 2.
+Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Financials 2, Health Care 2, Industrials 2, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 1, Real Estate 2, Utilities 2.
 
 Filterdiagnose (één uitkomst per opgehaalde instrumentfeed): geen actieve of behouden feeds
 
@@ -130,14 +130,14 @@ Laatste geldige shortlist uit een verouderde dagcache.
 
 ### US
 
-- **Communication Services** · `APP` AppLovin (+49.2% RS) · `CHTR` Charter Communications (+47.7% RS)
-- **Consumer Discretionary** · `DPZ` Domino's (+20.9% RS) · `CVNA` Carvana (+18.3% RS)
-- **Consumer Staples** · `DLTR` Dollar Tree (+21.9% RS) · `CASY` Casey's (+21.7% RS)
-- **Energy** · `TRGP` Targa Resources (+12.0% RS) · `KMI` Kinder Morgan (+9.6% RS)
-- **Financials** · `CBOE` Cboe Global Markets (+25.0% RS) · `NDAQ` Nasdaq, Inc. (+18.2% RS)
-- **Health Care** · `BIIB` Biogen (+31.2% RS) · `REGN` Regeneron Pharmaceuticals (+28.1% RS)
-- **Industrials** · `BR` Broadridge Financial Solutions (+20.0% RS) · `LDOS` Leidos (+17.8% RS)
-- **Information Technology** · `GEN` Gen Digital (+39.0% RS) · `PANW` Palo Alto Networks (+33.6% RS)
-- **Materials** · `MLM` Martin Marietta Materials (+12.7% RS) · `VMC` Vulcan Materials Company (+10.7% RS)
-- **Real Estate** · `CCI` Crown Castle (+22.6% RS) · `AMT` American Tower (+18.2% RS)
-- **Utilities** · `AWK` American Water Works (+13.4% RS) · `ED` Consolidated Edison (+9.4% RS)
+- **Communication Services** · `APP` AppLovin (+51.5% RS) · `CHTR` Charter Communications (+44.7% RS)
+- **Consumer Discretionary** · `DPZ` Domino's (+20.9% RS) · `CVNA` Carvana (+18.5% RS)
+- **Consumer Staples** · `CASY` Casey's (+21.0% RS) · `DLTR` Dollar Tree (+18.0% RS)
+- **Energy** · `TRGP` Targa Resources (+9.7% RS) · `KMI` Kinder Morgan (+6.3% RS)
+- **Financials** · `CBOE` Cboe Global Markets (+26.0% RS) · `NDAQ` Nasdaq, Inc. (+17.5% RS)
+- **Health Care** · `BIIB` Biogen (+30.8% RS) · `REGN` Regeneron Pharmaceuticals (+25.5% RS)
+- **Industrials** · `BR` Broadridge Financial Solutions (+20.3% RS) · `LDOS` Leidos (+17.7% RS)
+- **Information Technology** · `GEN` Gen Digital (+35.5% RS) · `PANW` Palo Alto Networks (+29.4% RS)
+- **Materials** · `VMC` Vulcan Materials Company (+9.6% RS)
+- **Real Estate** · `CCI` Crown Castle (+22.8% RS) · `AMT` American Tower (+17.6% RS)
+- **Utilities** · `AWK` American Water Works (+13.0% RS) · `ED` Consolidated Edison (+8.2% RS)
