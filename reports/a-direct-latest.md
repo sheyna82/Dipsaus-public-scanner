@@ -1,12 +1,12 @@
 # A-direct shadowrapport
 
-**Revisie 288** · 01-01-2027 09:07 CET · 0 actieve logevents
+**Revisie 289** · 01-01-2027 10:07 CET · 0 actieve logevents
 
 Publieke Yahoo Finance-koersen. Posities, instappen en uitstappen zijn gesimuleerd.
 
 Deze run voegde 0 signalen, 0 instappen, 0 afwijzingen en 0 uitstappen toe. Nadert exit: 0. Stop naar break-even: 0.
 
-Scanner: 1.541 s · regime CAUTION · dagcache stale (0.0 u) · intradayfeeds 0, onbeschikbaar 0.
+Scanner: 1.043 s · regime CAUTION · dagcache stale (0.0 u) · intradayfeeds 0, onbeschikbaar 0.
 
 Shortlist per regio en sector: EU: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Financials 2, Health Care 2, Industrials 2, Materials 2, Utilities 2 · US: Communication Services 2, Consumer Discretionary 2, Consumer Staples 2, Energy 2, Financials 2, Health Care 2, Industrials 2, Information Technology 2, Materials 1, Real Estate 2, Utilities 2.
 
@@ -119,13 +119,13 @@ Laatste geldige shortlist uit een verouderde dagcache.
 
 ### EU
 
-- **Communication Services** · `G24.DE` Scout24 (+17.1% RS) · `UMG.AS` Universal Music Group (+15.1% RS)
+- **Communication Services** · `G24.DE` Scout24 (+17.1% RS) · `UMG.AS` Universal Music Group (+14.9% RS)
 - **Consumer Discretionary** · `CON.DE` Continental (+9.5% RS) · `ADS.DE` Adidas (+3.0% RS)
-- **Consumer Staples** · `AD.AS` Ahold Delhaize (+5.8% RS) · `UNA.AS` Unilever (+4.4% RS)
-- **Financials** · `ASRNL.AS` ASR Nederland (+3.7% RS) · `MUV2.DE` Munich Re (+6.5% RS)
-- **Health Care** · `SAN.PA` Sanofi (+17.6% RS) · `PHIA.AS` Philips (+8.8% RS)
-- **Industrials** · `WKL.AS` Wolters Kluwer (+22.4% RS) · `REN.AS` RELX (+18.0% RS)
-- **Materials** · `DSFIR.AS` DSM Firmenich AG (+11.0% RS) · `AKZA.AS` AkzoNobel (+5.3% RS)
+- **Consumer Staples** · `AD.AS` Ahold Delhaize (+4.9% RS) · `UNA.AS` Unilever (+2.8% RS)
+- **Financials** · `ASRNL.AS` ASR Nederland (+3.8% RS) · `MUV2.DE` Munich Re (+6.5% RS)
+- **Health Care** · `SAN.PA` Sanofi (+16.5% RS) · `PHIA.AS` Philips (+8.5% RS)
+- **Industrials** · `WKL.AS` Wolters Kluwer (+19.9% RS) · `REN.AS` RELX (+15.5% RS)
+- **Materials** · `DSFIR.AS` DSM Firmenich AG (+10.3% RS) · `AKZA.AS` AkzoNobel (+5.7% RS)
 - **Utilities** · `EOAN.DE` E.ON (+4.6% RS) · `RWE.DE` RWE (+0.3% RS)
 
 ### US
